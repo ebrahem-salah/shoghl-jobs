@@ -3,6 +3,7 @@ import dbConnect from '@/lib/dbConnect';
 import Job from '@/models/Job';
 import { broadcastJobToWhatsAppGroup } from '@/lib/whatsappSender';
 import { broadcastJobToFacebook } from '@/lib/facebookSender';
+import { broadcastJobToTelegram } from '@/lib/telegramSender';
 
 // Helper to intelligently parse raw job announcement text into structured fields
 function parseJobAnnouncement(text: string, senderPhone?: string) {
@@ -132,12 +133,15 @@ export async function POST(req: NextRequest) {
       urgent: true,
     });
 
-    // Automatically broadcast to WhatsApp Group and Facebook Page
+    // Automatically broadcast to WhatsApp Group, Facebook Page, and Telegram
     broadcastJobToWhatsAppGroup(newJob).catch((err) =>
       console.error('[Bot Auto WhatsApp Broadcast Failed]:', err)
     );
     broadcastJobToFacebook(newJob).catch((err) =>
       console.error('[Bot Auto Facebook Broadcast Failed]:', err)
+    );
+    broadcastJobToTelegram(newJob).catch((err) =>
+      console.error('[Bot Auto Telegram Broadcast Failed]:', err)
     );
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://jobs.ebnywep.com';

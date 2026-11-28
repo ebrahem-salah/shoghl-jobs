@@ -1,0 +1,124 @@
+/**
+ * Telegram Automated Broadcasting Service
+ * Sends new job announcements directly to the designated Telegram Channel or Group
+ * with interactive inline buttons using the official Telegram Bot API.
+ */
+
+import { IJobForBroadcast } from './whatsappSender';
+
+/**
+ * Formats a job announcement specifically for Telegram (HTML parse mode).
+ */
+export function formatJobTelegramMessage(job: IJobForBroadcast): string {
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://jobs.ebnywep.com';
+  const jobUrl = `${appUrl}/jobs/${job.slug}`;
+  const location = job.district ? `${job.city} - ${job.district}` : job.city;
+
+  const salaryText = job.hideSalary
+    ? 'يحدد في المقابلة الشخصية'
+    : job.salaryMin && job.salaryMax
+    ? `${job.salaryMin.toLocaleString('ar-EG')} إلى ${job.salaryMax.toLocaleString('ar-EG')} ${job.currency || 'ج.م'}`
+    : job.salaryMin
+    ? `يبدأ من ${job.salaryMin.toLocaleString('ar-EG')} ${job.currency || 'ج.م'}`
+    : 'راتب مجزي ومزايا تأمينية';
+
+  const requirementsText =
+    Array.isArray(job.requirements) && job.requirements.length > 0
+      ? job.requirements.slice(0, 3).map((r) => `  ▫️ ${r}`).join('\n')
+      : '  ▫️ مؤهل مناسب والجدية في العمل.';
+
+  return (
+    `📢 <b>فرصة عمل شاغرة جديدة في ${job.city}!</b> ✨\n\n` +
+    `💼 <b>المسمى الوظيفي:</b> ${job.title}\n` +
+    `🏢 <b>جهة العمل:</b> ${job.company}\n` +
+    `📍 <b>الموقع:</b> ${location}\n` +
+    `💰 <b>الراتب:</b> ${salaryText}\n` +
+    `⏰ <b>نوع الدوام:</b> ${job.type || 'دوام كامل'}\n\n` +
+    `📋 <b>أهم الشروط والمتطلبات:</b>\n` +
+    `${requirementsText}\n\n` +
+    `🔗 <b>رابط التفاصيل والتقديم:</b>\n` +
+    `<a href="${jobUrl}">${jobUrl}</a>\n\n` +
+    `#وظائف_السويس #شغل #توظيف_السويس`
+  );
+}
+
+/**
+ * Publishes a job post to a Telegram Channel or Group via official Bot API.
+ */
+export async function broadcastJobToTelegram(job: IJobForBroadcast): Promise<{
+  success: boolean;
+  messageId?: number;
+  error?: string;
+}> {
+  const botToken = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://jobs.ebnywep.com';
+  const jobUrl = `${appUrl}/jobs/${job.slug}`;
+
+  if (!botToken || !chatId) {
+    console.warn(
+      '[Telegram Broadcast] Skipped: TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not configured in .env'
+    );
+    return {
+      success: false,
+      error: 'Telegram credentials not configured in .env',
+    };
+  }
+
+  const text = formatJobTelegramMessage(job);
+
+  const inlineKeyboard = {
+    inline_keyboard: [
+      [
+        {
+          text: '🚀 التقديم الآن والتفاصيل الكاملة',
+          url: jobUrl,
+        },
+      ],
+      [
+        {
+          text: '🌐 تصفح كافة وظائف السويس',
+          url: appUrl,
+        },
+      ],
+    ],
+  };
+
+  try {
+    const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text,
+        parse_mode: 'HTML',
+        disable_web_page_preview: false,
+        reply_markup: inlineKeyboard,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.ok) {
+      console.error('[Telegram Broadcast Error]:', data.description || data);
+      return {
+        success: false,
+        error: data.description || 'Failed to send message to Telegram',
+      };
+    }
+
+    console.log(`[Telegram Broadcast Success]: Posted job #${job.code} to Telegram Channel ${chatId}`);
+    return {
+      success: true,
+      messageId: data.result?.message_id,
+    };
+  } catch (err: any) {
+    console.error('[Telegram Broadcast Exception]:', err.message);
+    return {
+      success: false,
+      error: err.message,
+    };
+  }
+}

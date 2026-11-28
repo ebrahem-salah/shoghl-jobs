@@ -9,13 +9,17 @@ import {
   broadcastJobToFacebook,
   formatJobFacebookPost,
 } from '@/lib/facebookSender';
+import {
+  broadcastJobToTelegram,
+  formatJobTelegramMessage,
+} from '@/lib/telegramSender';
 
 export async function POST(req: NextRequest) {
   try {
     await dbConnect();
     const body = await req.json();
 
-    const { code, slug, jobId, test, channels = ['whatsapp', 'facebook'] } = body;
+    const { code, slug, jobId, test, channels = ['whatsapp', 'facebook', 'telegram'] } = body;
 
     // Test mode: format a dummy job to preview the exact messages for both channels
     if (test) {
@@ -39,9 +43,11 @@ export async function POST(req: NextRequest) {
 
       const whatsappPreview = formatJobWhatsAppMessage(dummyJob);
       const facebookPreview = formatJobFacebookPost(dummyJob);
+      const telegramPreview = formatJobTelegramMessage(dummyJob);
 
       let whatsappResult = null;
       let facebookResult = null;
+      let telegramResult = null;
 
       if (channels.includes('whatsapp')) {
         whatsappResult = await broadcastJobToWhatsAppGroup(dummyJob);
@@ -49,16 +55,21 @@ export async function POST(req: NextRequest) {
       if (channels.includes('facebook')) {
         facebookResult = await broadcastJobToFacebook(dummyJob);
       }
+      if (channels.includes('telegram')) {
+        telegramResult = await broadcastJobToTelegram(dummyJob);
+      }
 
       return NextResponse.json({
         success: true,
         previews: {
           whatsapp: whatsappPreview,
           facebook: facebookPreview,
+          telegram: telegramPreview,
         },
         results: {
           whatsapp: whatsappResult,
           facebook: facebookResult,
+          telegram: telegramResult,
         },
       });
     }
@@ -85,15 +96,20 @@ export async function POST(req: NextRequest) {
 
     const whatsappPreview = formatJobWhatsAppMessage(job);
     const facebookPreview = formatJobFacebookPost(job);
+    const telegramPreview = formatJobTelegramMessage(job);
 
     let whatsappResult = null;
     let facebookResult = null;
+    let telegramResult = null;
 
     if (channels.includes('whatsapp')) {
       whatsappResult = await broadcastJobToWhatsAppGroup(job);
     }
     if (channels.includes('facebook')) {
       facebookResult = await broadcastJobToFacebook(job);
+    }
+    if (channels.includes('telegram')) {
+      telegramResult = await broadcastJobToTelegram(job);
     }
 
     return NextResponse.json({
@@ -102,10 +118,12 @@ export async function POST(req: NextRequest) {
       previews: {
         whatsapp: whatsappPreview,
         facebook: facebookPreview,
+        telegram: telegramPreview,
       },
       results: {
         whatsapp: whatsappResult,
         facebook: facebookResult,
+        telegram: telegramResult,
       },
     });
   } catch (error: any) {

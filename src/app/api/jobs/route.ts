@@ -4,6 +4,7 @@ import Job from '@/models/Job';
 import { INITIAL_JOBS } from '@/lib/seedJobs';
 import { broadcastJobToWhatsAppGroup } from '@/lib/whatsappSender';
 import { broadcastJobToFacebook } from '@/lib/facebookSender';
+import { broadcastJobToTelegram } from '@/lib/telegramSender';
 
 export async function GET(req: NextRequest) {
   try {
@@ -129,12 +130,15 @@ export async function POST(req: NextRequest) {
       urgent: Boolean(body.urgent),
     });
 
-    // Automatically broadcast to WhatsApp Group and Facebook Page in the background
+    // Automatically broadcast to WhatsApp Group, Facebook Page, and Telegram Channel
     broadcastJobToWhatsAppGroup(newJob).catch((err) =>
       console.error('[Auto WhatsApp Broadcast Failed]:', err)
     );
     broadcastJobToFacebook(newJob).catch((err) =>
       console.error('[Auto Facebook Broadcast Failed]:', err)
+    );
+    broadcastJobToTelegram(newJob).catch((err) =>
+      console.error('[Auto Telegram Broadcast Failed]:', err)
     );
 
     return NextResponse.json({
