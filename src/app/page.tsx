@@ -17,31 +17,51 @@ import {
   Layers,
   ArrowRight,
   Leaf,
+  CheckCircle2,
+  ChevronLeft,
 } from 'lucide-react';
 import JobCard from '@/components/JobCard';
 import PostJobModal from '@/components/PostJobModal';
 import ThemeToggle from '@/components/ThemeToggle';
+import OmniSearchBar from '@/components/OmniSearchBar';
 import { IJob, getWhatsAppBotSubmitLink } from '@/lib/jobHelpers';
+
+interface IFeaturedCompany {
+  _id: string;
+  name: string;
+  nameEn?: string;
+  slug: string;
+  logo: string;
+  industry: string;
+  district: string;
+  city: string;
+  openJobsCount: number;
+  verified: boolean;
+}
 
 export default function HomePage() {
   const [jobs, setJobs] = useState<IJob[]>([]);
+  const [featuredCompanies, setFeaturedCompanies] = useState<IFeaturedCompany[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Filters state
   const [keyword, setKeyword] = useState('');
   const [selectedCity, setSelectedCity] = useState('all');
+  const [selectedDistrict, setSelectedDistrict] = useState('all');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedType, setSelectedType] = useState('all');
 
   const botLink = getWhatsAppBotSubmitLink('201096986091');
 
-  const fetchJobs = async () => {
+  const fetchJobs = async (customKeyword?: string) => {
     setLoading(true);
     try {
+      const activeKeyword = customKeyword !== undefined ? customKeyword : keyword;
       const params = new URLSearchParams();
-      if (keyword) params.append('keyword', keyword);
+      if (activeKeyword) params.append('keyword', activeKeyword);
       if (selectedCity !== 'all') params.append('city', selectedCity);
+      if (selectedDistrict !== 'all') params.append('district', selectedDistrict);
       if (selectedCategory !== 'all') params.append('category', selectedCategory);
       if (selectedType !== 'all') params.append('type', selectedType);
 
@@ -57,13 +77,35 @@ export default function HomePage() {
     }
   };
 
+  const fetchCompanies = async () => {
+    try {
+      const res = await fetch('/api/companies?featured=true');
+      const data = await res.json();
+      if (data.success) {
+        setFeaturedCompanies(data.companies.slice(0, 6));
+      }
+    } catch (err) {
+      console.error('Failed to fetch companies', err);
+    }
+  };
+
   useEffect(() => {
     fetchJobs();
-  }, [selectedCity, selectedCategory, selectedType]);
+    fetchCompanies();
+  }, [selectedCity, selectedDistrict, selectedCategory, selectedType]);
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    fetchJobs();
+  const handleOmniSearch = (newKeyword: string) => {
+    setKeyword(newKeyword);
+    fetchJobs(newKeyword);
+  };
+
+  const handleDistrictClick = (districtName: string) => {
+    if (selectedDistrict === districtName) {
+      setSelectedDistrict('all');
+    } else {
+      setSelectedDistrict(districtName);
+      setSelectedCity('السويس');
+    }
   };
 
   return (
@@ -74,39 +116,52 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           
           {/* Brand */}
-          <Link href="/" className="flex items-center gap-3 group">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#3A604D] via-[#4A725D] to-[#608B74] flex items-center justify-center text-white shadow-sm shadow-[#3A604D]/20 group-hover:scale-105 transition-transform">
-              <Briefcase className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xl font-black tracking-tight text-stone-900 dark:text-[#E4EBE7]">شُغل</span>
-                <span className="text-[10px] font-bold text-[#2E5E44] dark:text-[#82C3A3] bg-[#EEF5F1] dark:bg-[#1A2820] px-2.5 py-0.5 rounded-full border border-[#D0E2D6] dark:border-[#2C4234]">
-                  وظائف وتوظيف فوري
-                </span>
+          <div className="flex items-center gap-6">
+            <Link href="/" className="flex items-center gap-3 group">
+              <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#3A604D] via-[#4A725D] to-[#608B74] flex items-center justify-center text-white shadow-sm shadow-[#3A604D]/20 group-hover:scale-105 transition-transform">
+                <Briefcase className="w-5 h-5" />
               </div>
-              <p className="text-[11px] text-stone-400 font-medium">Shoghl Jobs & Hiring</p>
-            </div>
-          </Link>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xl font-black tracking-tight text-stone-900 dark:text-[#E4EBE7]">شُغل</span>
+                  <span className="text-[10px] font-bold text-[#2E5E44] dark:text-[#82C3A3] bg-[#EEF5F1] dark:bg-[#1A2820] px-2.5 py-0.5 rounded-full border border-[#D0E2D6] dark:border-[#2C4234]">
+                    السويس ومصر
+                  </span>
+                </div>
+                <p className="text-[11px] text-stone-400 font-medium">Shoghl Jobs & Companies</p>
+              </div>
+            </Link>
+
+            <nav className="hidden lg:flex items-center gap-1 text-xs font-bold text-stone-600 dark:text-stone-300">
+              <Link href="/" className="px-3 py-2 rounded-xl bg-[#EEF5F1] dark:bg-[#1C2C23] text-[#2E5E44] dark:text-[#82C3A3]">
+                الوظائف المتاحة
+              </Link>
+              <Link
+                href="/companies"
+                className="px-3 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-[#1B2520] transition-colors flex items-center gap-1.5"
+              >
+                <Building2 className="w-3.5 h-3.5 text-[#3A604D]" />
+                <span>دليل شركات ومصانع السويس</span>
+              </Link>
+            </nav>
+          </div>
 
           {/* Action CTAs */}
           <div className="flex items-center gap-3">
-            <a
-              href={botLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden md:inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#EEF5F1] dark:bg-[#1A2820] hover:bg-[#E2EEE6] dark:hover:bg-[#22352B] text-[#2E5E44] dark:text-[#82C3A3] border border-[#CCE0D5] dark:border-[#2E4738] text-xs font-bold transition-all shadow-xs"
+            <Link
+              href="/companies"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-stone-100 dark:bg-[#1D2721] hover:bg-stone-200 text-stone-700 dark:text-stone-200 text-xs font-bold transition-all"
             >
-              <Bot className="w-4 h-4 text-[#2E7D59] dark:text-[#82C3A3]" />
-              <span>نشر وظيفة عبر بوت واتساب 🤖</span>
-            </a>
+              <Building2 className="w-4 h-4 text-[#3A604D]" />
+              <span>دليل الشركات</span>
+            </Link>
 
             <button
               onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[#3A604D] hover:bg-[#47735D] active:scale-95 text-white text-xs font-black shadow-md shadow-[#3A604D]/20 transition-all"
+              className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-2xl bg-[#3A604D] hover:bg-[#47735D] active:scale-95 text-white text-xs font-black shadow-md shadow-[#3A604D]/20 transition-all"
             >
               <PlusCircle className="w-4 h-4" />
-              <span>أضف وظيفة الآن</span>
+              <span>أضف وظيفة</span>
             </button>
 
             <ThemeToggle />
@@ -116,125 +171,180 @@ export default function HomePage() {
       </header>
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden py-16 md:py-24 bg-gradient-to-b from-[#EBF2ED]/50 via-[#FAF8F5] to-[#FAF8F5] dark:from-[#1A2520]/50 dark:via-[#131916] dark:to-[#131916] border-b border-stone-200/80 dark:border-[#26332C]">
+      <section className="relative overflow-hidden py-14 md:py-20 bg-gradient-to-b from-[#EBF2ED]/50 via-[#FAF8F5] to-[#FAF8F5] dark:from-[#1A2520]/50 dark:via-[#131916] dark:to-[#131916] border-b border-stone-200/80 dark:border-[#26332C]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EEF5F1] dark:bg-[#1C2C23] text-[#2E5E44] dark:text-[#82C3A3] text-xs font-bold border border-[#CCE0D5] dark:border-[#2E4738] mb-6 shadow-xs">
             <Leaf className="w-4 h-4 text-[#3A604D] dark:text-[#82C3A3]" />
-            <span>منصة توظيف هادئة ومباشرة مربوطة بالواتساب</span>
+            <span>محرك بحث ذكي يربطك فوراً بشركات ومصانع السويس</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-stone-900 dark:text-[#E8EFEA] tracking-tight leading-tight md:leading-snug mb-6">
-            ابحث عن فرصتك القادمة، أو عيّن كفاءات لمشروعك <br className="hidden sm:inline" />
+          <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-stone-900 dark:text-[#E8EFEA] tracking-tight leading-tight md:leading-snug mb-5">
+            ابحث عن أي وظيفة أو شركة بالسويس <br className="hidden sm:inline" />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#2D4A3B] via-[#3A604D] to-[#608B74] dark:from-[#82C3A3] dark:via-[#A9D7BF] dark:to-[#E4EBE7]">
-              بكل هدوء وسلاسة عبر الواتساب فوراً
+              بأسرع محرك بحث فوري وتواصل واتساب مباشر
             </span>
           </h1>
 
-          <p className="text-sm sm:text-base text-stone-600 dark:text-stone-300 max-w-2xl mx-auto mb-10 leading-relaxed font-normal">
-            تصفح أحدث الوظائف الشاغرة في السويس والقاهرة والإسكندرية والعمل عن بعد. تواصل مباشرة مع مسؤولي التوظيف والشركات دون وسيط أو نماذج معقدة بأجواء مريحة للعين.
+          <p className="text-sm sm:text-base text-stone-600 dark:text-stone-300 max-w-2xl mx-auto mb-8 leading-relaxed font-normal">
+            تصفح كبرى صروح منطقة عتاقة، موانئ العين السخنة، قطاع البترول والصلب والمستشفيات. اكتب اسم أي شركة أو تخصص لتظهر لك النتائج لحظياً.
           </p>
 
-          {/* Quick Value Badges */}
-          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 text-xs text-stone-600 dark:text-stone-300 mb-12 font-semibold">
-            <div className="flex items-center gap-2 bg-white dark:bg-[#1B231F] px-4 py-2 rounded-2xl border border-stone-200 dark:border-[#2C3831] shadow-xs">
-              <CheckCircle className="w-4 h-4 text-[#2E7D59] dark:text-[#82C3A3]" />
-              <span>تقديم فوري بالواتساب</span>
-            </div>
-            <div className="flex items-center gap-2 bg-white dark:bg-[#1B231F] px-4 py-2 rounded-2xl border border-stone-200 dark:border-[#2C3831] shadow-xs">
-              <Zap className="w-4 h-4 text-[#C5A880]" />
-              <span>وظائف محدثة يومياً</span>
-            </div>
-            <div className="flex items-center gap-2 bg-white dark:bg-[#1B231F] px-4 py-2 rounded-2xl border border-stone-200 dark:border-[#2C3831] shadow-xs">
-              <Bot className="w-4 h-4 text-[#3A604D] dark:text-[#82C3A3]" />
-              <span>بوت نشر آلي ذكي</span>
-            </div>
+          {/* Smart Omni Search Bar */}
+          <div className="max-w-3xl mx-auto mb-6">
+            <OmniSearchBar
+              onSearch={handleOmniSearch}
+              placeholder="اكتب اسم الشركة (السويس للصلب، موانئ دبي، سوميد) أو المسمى (مهندس، محاسب، فني)..."
+            />
           </div>
 
-          {/* Search & Filter Card */}
-          <div className="bg-white dark:bg-[#1B231F] rounded-3xl p-4 sm:p-6 border border-stone-200/90 dark:border-[#2C3831] shadow-sm max-w-4xl mx-auto text-start">
-            <form onSubmit={handleSearchSubmit} className="space-y-4">
-              
-              <div className="flex flex-col sm:flex-row gap-3">
-                <div className="relative flex-1">
-                  <Search className="w-5 h-5 text-stone-400 absolute right-4 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    placeholder="ابحث بمسمى الوظيفة (كاشير، محاسب، مبيعات، مبرمج...) أو اسم الشركة"
-                    value={keyword}
-                    onChange={(e) => setKeyword(e.target.value)}
-                    className="w-full pr-12 pl-4 py-3.5 rounded-2xl border border-stone-200 dark:border-[#2C3831] bg-[#FAF8F5] dark:bg-[#131916] text-stone-900 dark:text-white placeholder:text-stone-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#3A604D]/50"
-                  />
-                </div>
+          {/* Quick Suez District Tags */}
+          <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold max-w-3xl mx-auto mb-8">
+            <span className="text-stone-400 text-[11px] ml-1">المناطق الساخنة بالسويس:</span>
+            {[
+              { id: 'عتاقة', label: 'منطقة عتاقة الصناعية 🏗️' },
+              { id: 'السخنة', label: 'العين السخنة وموانئ دبي 🚢' },
+              { id: 'بور توفيق', label: 'بور توفيق وقناة السويس ⚓' },
+              { id: 'فيصل', label: 'حي فيصل ومجمع السويس الطبي 🏥' },
+              { id: 'الأربعين', label: 'حي الأربعين والأسواق 🛒' },
+            ].map((d) => (
+              <button
+                key={d.id}
+                onClick={() => handleDistrictClick(d.id)}
+                className={`px-3 py-1.5 rounded-xl border text-[11px] transition-all ${
+                  selectedDistrict === d.id
+                    ? 'bg-[#3A604D] text-white border-[#3A604D] shadow-xs'
+                    : 'bg-white dark:bg-[#1A231E] border-stone-200 dark:border-[#2C3831] text-stone-600 dark:text-stone-300 hover:border-[#3A604D]'
+                }`}
+              >
+                {d.label}
+              </button>
+            ))}
+          </div>
 
-                <button
-                  type="submit"
-                  className="px-8 py-3.5 rounded-2xl bg-[#3A604D] hover:bg-[#47735D] active:scale-95 text-white font-black text-xs sm:text-sm shadow-xs transition-all flex items-center justify-center gap-2"
+          {/* Filters Dropdown Card */}
+          <div className="bg-white/80 dark:bg-[#1B231F]/80 backdrop-blur-md rounded-2xl p-4 border border-stone-200/90 dark:border-[#2C3831] max-w-4xl mx-auto text-start">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div>
+                <label className="block text-[11px] font-bold text-stone-500 mb-1">المدينة / المحافظة</label>
+                <select
+                  value={selectedCity}
+                  onChange={(e) => setSelectedCity(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 dark:border-[#2C3831] bg-[#FAF8F5] dark:bg-[#131916] text-stone-800 dark:text-stone-200 font-medium focus:outline-none"
                 >
-                  <Search className="w-4 h-4" />
-                  <span>بحث</span>
-                </button>
+                  <option value="all">كل المحافظات والمدن</option>
+                  <option value="السويس">السويس (مركز الإطلاق)</option>
+                  <option value="القاهرة">القاهرة</option>
+                  <option value="الإسكندرية">الإسكندرية</option>
+                  <option value="عن بُعد / Remote">عن بُعد / Remote</option>
+                </select>
               </div>
 
-              {/* Filter Dropdowns */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
-                <div>
-                  <label className="block text-[11px] font-bold text-stone-500 mb-1">المدينة</label>
-                  <select
-                    value={selectedCity}
-                    onChange={(e) => setSelectedCity(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 dark:border-[#2C3831] bg-[#FAF8F5] dark:bg-[#131916] text-stone-800 dark:text-stone-200 font-medium focus:outline-none focus:ring-2 focus:ring-[#3A604D]/50"
-                  >
-                    <option value="all">كل المحافظات والمدن</option>
-                    <option value="السويس">السويس</option>
-                    <option value="القاهرة">القاهرة</option>
-                    <option value="الجيزة">الجيزة</option>
-                    <option value="الإسكندرية">الإسكندرية</option>
-                    <option value="الإسماعيلية">الإسماعيلية</option>
-                    <option value="بورسعيد">بورسعيد</option>
-                    <option value="عن بُعد / Remote">عن بُعد / Remote</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-stone-500 mb-1">المجال / التصنيف</label>
-                  <select
-                    value={selectedCategory}
-                    onChange={(e) => setSelectedCategory(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 dark:border-[#2C3831] bg-[#FAF8F5] dark:bg-[#131916] text-stone-800 dark:text-stone-200 font-medium focus:outline-none focus:ring-2 focus:ring-[#3A604D]/50"
-                  >
-                    <option value="all">كل المجالات والتخصصات</option>
-                    <option value="برمجة وتكنولوجيا المعلومات">برمجة وتكنولوجيا المعلومات</option>
-                    <option value="محاسبة ومالية">محاسبة ومالية</option>
-                    <option value="مبيعات وتسويق">مبيعات وتسويق</option>
-                    <option value="مطاعم وضيافة">مطاعم وضيافة</option>
-                    <option value="طب ورعاية صحية">طب ورعاية صحية</option>
-                    <option value="تصميم وفنون رقمية">تصميم وفنون رقمية</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-stone-500 mb-1">نوع الدوام</label>
-                  <select
-                    value={selectedType}
-                    onChange={(e) => setSelectedType(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 dark:border-[#2C3831] bg-[#FAF8F5] dark:bg-[#131916] text-stone-800 dark:text-stone-200 font-medium focus:outline-none focus:ring-2 focus:ring-[#3A604D]/50"
-                  >
-                    <option value="all">كل أنواع الدوام</option>
-                    <option value="دوام كامل">دوام كامل</option>
-                    <option value="دوام جزئي">دوام جزئي</option>
-                    <option value="عن بُعد / Remote">عن بُعد / Remote</option>
-                    <option value="عمل حر">عمل حر</option>
-                    <option value="تدريب">تدريب</option>
-                  </select>
-                </div>
+              <div>
+                <label className="block text-[11px] font-bold text-stone-500 mb-1">التخصص / المجال</label>
+                <select
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 dark:border-[#2C3831] bg-[#FAF8F5] dark:bg-[#131916] text-stone-800 dark:text-stone-200 font-medium focus:outline-none"
+                >
+                  <option value="all">كل المجالات والتخصصات</option>
+                  <option value="هندسة وصناعات ثقيلة">هندسة وصناعات ثقيلة</option>
+                  <option value="موانئ ولوجستيات ونقل بحري">موانئ ولوجستيات ونقل بحري</option>
+                  <option value="بترول وطاقة وتخزين نفط">بترول وطاقة وتخزين نفط</option>
+                  <option value="بتروكيماويات وأسمدة">بتروكيماويات وأسمدة</option>
+                  <option value="محاسبة ومالية">محاسبة ومالية</option>
+                  <option value="رعاية صحية ومستشفيات">رعاية صحية ومستشفيات</option>
+                  <option value="سياحة وفنادق وضيافة">سياحة وفنادق وضيافة</option>
+                  <option value="مبيعات وتسويق">مبيعات وتسويق</option>
+                  <option value="برمجة وتكنولوجيا المعلومات">برمجة وتكنولوجيا المعلومات</option>
+                </select>
               </div>
 
-            </form>
+              <div>
+                <label className="block text-[11px] font-bold text-stone-500 mb-1">نوع الدوام</label>
+                <select
+                  value={selectedType}
+                  onChange={(e) => setSelectedType(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 dark:border-[#2C3831] bg-[#FAF8F5] dark:bg-[#131916] text-stone-800 dark:text-stone-200 font-medium focus:outline-none"
+                >
+                  <option value="all">كل أنواع الدوام</option>
+                  <option value="دوام كامل">دوام كامل</option>
+                  <option value="دوام جزئي">دوام جزئي</option>
+                  <option value="عن بُعد / Remote">عن بُعد / Remote</option>
+                  <option value="تدريب">تدريب</option>
+                </select>
+              </div>
+            </div>
           </div>
 
         </div>
       </section>
+
+      {/* Featured Suez Companies Section */}
+      {featuredCompanies.length > 0 && (
+        <section className="py-12 bg-white dark:bg-[#17201B] border-b border-stone-200/80 dark:border-[#26332C]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-xl sm:text-2xl font-black text-stone-900 dark:text-white">
+                    كبرى شركات ومصانع محافظة السويس 🏢
+                  </h2>
+                  <span className="text-[10px] font-bold text-[#2E7D59] dark:text-[#82C3A3] bg-[#EEF5F1] dark:bg-[#1C2C23] px-2 py-0.5 rounded-full border border-[#D5E6DC] dark:border-[#2A3F32]">
+                    موثقة
+                  </span>
+                </div>
+                <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
+                  تصفح ملفات الشركات والتقديم المباشر على وظائفها
+                </p>
+              </div>
+
+              <Link
+                href="/companies"
+                className="inline-flex items-center gap-1.5 text-xs font-black text-[#2E7D59] dark:text-[#82C3A3] hover:underline"
+              >
+                <span>عرض الدليل الشامل ({featuredCompanies.length}+)</span>
+                <ChevronLeft className="w-4 h-4" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {featuredCompanies.map((comp) => (
+                <Link
+                  key={comp._id}
+                  href={`/companies/${comp.slug}`}
+                  className="p-4 rounded-2xl bg-[#FAF8F5] dark:bg-[#1B231F] border border-stone-200/90 dark:border-[#2A372F] hover:border-[#3A604D] dark:hover:border-[#82C3A3] hover:shadow-md transition-all flex items-center justify-between group"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-white dark:bg-[#141C18] border border-stone-200 dark:border-[#2C3831] flex items-center justify-center text-2xl group-hover:scale-105 transition-transform shrink-0">
+                      {comp.logo || '🏢'}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-black text-stone-900 dark:text-white group-hover:text-[#3A604D] dark:group-hover:text-[#82C3A3] transition-colors line-clamp-1">
+                          {comp.name}
+                        </span>
+                        {comp.verified && (
+                          <CheckCircle2 className="w-3 h-3 text-blue-500 shrink-0" />
+                        )}
+                      </div>
+                      <p className="text-[11px] text-stone-500 dark:text-stone-400 line-clamp-1 mt-0.5">
+                        {comp.district} • {comp.industry}
+                      </p>
+                    </div>
+                  </div>
+
+                  <span className="text-[10px] font-bold text-[#2E7D59] dark:text-[#82C3A3] bg-[#EEF5F1] dark:bg-[#132219] px-2 py-1 rounded-xl shrink-0">
+                    {comp.openJobsCount > 0 ? `${comp.openJobsCount} وظائف` : 'بروفايل'}
+                  </span>
+                </Link>
+              ))}
+            </div>
+
+          </div>
+        </section>
+      )}
 
       {/* Jobs Grid Section */}
       <section className="py-16 md:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -253,7 +363,7 @@ export default function HomePage() {
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-[#2E7D59] animate-pulse"></span>
             <span className="text-xs font-bold text-[#2E7D59] dark:text-[#82C3A3]">
-              فرص توظيف مفتوحة ومباشرة
+              تقديم مباشر على الواتساب
             </span>
           </div>
         </div>
@@ -266,16 +376,18 @@ export default function HomePage() {
             ))}
           </div>
         ) : jobs.length === 0 ? (
-          <div className="text-center py-16 bg-white dark:bg-[#1B231F] rounded-3xl border border-stone-200 dark:border-[#2C3831]">
+          <div className="text-center py-16 bg-white dark:bg-[#1B231F] rounded-3xl border border-stone-200 dark:border-[#2C3831] p-8">
             <Briefcase className="w-12 h-12 text-stone-400 mx-auto mb-3" />
             <h3 className="text-lg font-bold text-stone-900 dark:text-white">لا توجد وظائف مطابقة لبحثك</h3>
             <p className="text-xs text-stone-500 mt-1 mb-6">جرّب تغيير فلاتر المدينة أو التصنيف، أو أضف وظيفة جديدة بنفسك.</p>
             <button
               onClick={() => {
                 setSelectedCity('all');
+                setSelectedDistrict('all');
                 setSelectedCategory('all');
                 setSelectedType('all');
                 setKeyword('');
+                fetchJobs('');
               }}
               className="px-6 py-2.5 rounded-2xl bg-[#EEF5F1] text-[#2E5E44] font-bold text-xs"
             >
@@ -292,7 +404,7 @@ export default function HomePage() {
 
       </section>
 
-      {/* WhatsApp Bot Feature Banner - Calm Tea Garden / Deep Forest Aesthetic */}
+      {/* WhatsApp Bot Feature Banner */}
       <section className="py-16 bg-gradient-to-br from-[#1B2B22] via-[#16231C] to-[#121B16] border-t border-b border-[#2E4537] text-white">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
@@ -303,16 +415,16 @@ export default function HomePage() {
                 <span>أتمتة ذكية بالكامل</span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-black text-[#F4F9F6]">
-                هل أنت صاحب عمل؟ انشر وظيفتك فوراً برسالة واتساب واحدة!
+                هل أنت صاحب عمل أو شركة بالسويس؟ انشر وظيفتك فوراً عبر الواتساب!
               </h2>
               <p className="text-xs sm:text-sm text-[#C4D9CD] leading-relaxed">
-                لا داعي لملء استمارات أو فتح لابتوب! أرسل رسالة نصية عادية بالوظيفة والراتب لرقم البوت، وسيقوم النظام الذكي بتنظيمها ونشرها على الموقع وإرسال الرابط لك في ثوانٍ.
+                لا داعي لملء استمارات أو فتح لابتوب! أرسل رسالة نصية عادية بالوظيفة والراتب لرقم البوت، وسيقوم النظام الذكي بتنظيمها ونشرها على الموقع وتوجيه المتقدمين لك في ثوانٍ.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
                 <div className="bg-[#1D2E24]/80 border border-[#2E4738] p-3 rounded-2xl">
                   <span className="font-bold text-[#8FD4B1] block mb-1">1. أرسل الرسالة</span>
-                  <span className="text-[#A5BEB1] text-[11px]">مطلوب كاشير في السويس براتب 5000</span>
+                  <span className="text-[#A5BEB1] text-[11px]">مطلوب فني في عتاقة بالسويس براتب 8000</span>
                 </div>
                 <div className="bg-[#1D2E24]/80 border border-[#2E4738] p-3 rounded-2xl">
                   <span className="font-bold text-[#8FD4B1] block mb-1">2. استخراج تلقائي</span>
@@ -350,19 +462,24 @@ export default function HomePage() {
               <div className="w-8 h-8 rounded-xl bg-[#3A604D] text-white flex items-center justify-center font-black">
                 <Briefcase className="w-4 h-4" />
               </div>
-              <span className="font-black text-stone-900 dark:text-[#E4EBE7] text-base">منصة شُغل للتوظيف</span>
+              <span className="font-black text-stone-900 dark:text-[#E4EBE7] text-base">منصة شُغل - دليل وظائف وشركات السويس</span>
             </div>
-            <p className="text-stone-500 text-center sm:text-end text-[11px]">
-              السويس • القاهرة • الإسكندرية • الجيزة • وظائف عن بُعد
-            </p>
+            <div className="flex items-center gap-4 text-xs font-bold">
+              <Link href="/companies" className="hover:text-[#3A604D] transition-colors">
+                دليل الشركات
+              </Link>
+              <span>•</span>
+              <Link href="/" className="hover:text-[#3A604D] transition-colors">
+                أحدث الوظائف
+              </Link>
+            </div>
           </div>
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-stone-500">
             <p>© {new Date().getFullYear()} منصة شغل. جميع الحقوق محفوظة.</p>
-            <p>منصة سحابية متخصصة في التوظيف السريع والربط المباشر مع أصحاب الأعمال.</p>
+            <p>منصة سحابية متخصصة في التوظيف السريع والربط المباشر مع أصحاب الأعمال والشركات.</p>
           </div>
 
-          {/* Requested Dedicated Branding Line */}
           <div className="pt-4 border-t border-stone-200/80 dark:border-[#26332C] text-center text-xs text-stone-500 dark:text-stone-400">
             <span>تم التصميم والإنشاء بواسطة </span>
             <a
@@ -382,7 +499,7 @@ export default function HomePage() {
       <PostJobModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        onJobAdded={fetchJobs}
+        onJobAdded={() => fetchJobs()}
       />
 
     </div>

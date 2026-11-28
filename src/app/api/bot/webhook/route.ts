@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import Job from '@/models/Job';
+import { broadcastJobToWhatsAppGroup } from '@/lib/whatsappSender';
+import { broadcastJobToFacebook } from '@/lib/facebookSender';
 
 // Helper to intelligently parse raw job announcement text into structured fields
 function parseJobAnnouncement(text: string, senderPhone?: string) {
@@ -129,6 +131,14 @@ export async function POST(req: NextRequest) {
       featured: false,
       urgent: true,
     });
+
+    // Automatically broadcast to WhatsApp Group and Facebook Page
+    broadcastJobToWhatsAppGroup(newJob).catch((err) =>
+      console.error('[Bot Auto WhatsApp Broadcast Failed]:', err)
+    );
+    broadcastJobToFacebook(newJob).catch((err) =>
+      console.error('[Bot Auto Facebook Broadcast Failed]:', err)
+    );
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://jobs.ebnywep.com';
     const jobUrl = `${appUrl}/jobs/${slug}`;

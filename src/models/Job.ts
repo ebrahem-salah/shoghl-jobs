@@ -5,6 +5,7 @@ export interface IJobDocument extends Document {
   title: string;
   slug: string;
   company: string;
+  companySlug?: string;
   companyLogo?: string;
   category: string;
   city: string;
@@ -55,6 +56,12 @@ const JobSchema: Schema<IJobDocument> = new Schema(
       type: String,
       required: [true, 'اسم الشركة أو جهة العمل مطلوب'],
       trim: true,
+    },
+    companySlug: {
+      type: String,
+      default: '',
+      trim: true,
+      lowercase: true,
     },
     companyLogo: {
       type: String,

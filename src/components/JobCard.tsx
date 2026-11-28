@@ -44,9 +44,18 @@ export default function JobCard({ job }: JobCardProps) {
               {job.companyLogo || '💼'}
             </div>
             <div>
-              <span className="text-xs font-semibold text-stone-600 dark:text-stone-300 block mb-0.5">
-                {job.company}
-              </span>
+              {job.companySlug ? (
+                <Link
+                  href={`/companies/${job.companySlug}`}
+                  className="text-xs font-bold text-stone-700 dark:text-stone-200 hover:text-[#3A604D] dark:hover:text-[#82C3A3] hover:underline block mb-0.5 transition-colors"
+                >
+                  {job.company}
+                </Link>
+              ) : (
+                <span className="text-xs font-semibold text-stone-600 dark:text-stone-300 block mb-0.5">
+                  {job.company}
+                </span>
+              )}
               <div className="flex items-center gap-2">
                 <span className="text-[11px] font-mono text-stone-400">#{job.code}</span>
                 {job.source === 'whatsapp_bot' && (

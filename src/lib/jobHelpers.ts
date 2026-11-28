@@ -6,6 +6,7 @@ export interface IJob {
   title: string;
   slug: string;
   company: string;
+  companySlug?: string;
   companyLogo?: string;
   category: string;
   city: string;

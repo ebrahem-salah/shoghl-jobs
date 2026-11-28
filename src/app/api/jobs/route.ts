@@ -2,22 +2,30 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import Job from '@/models/Job';
 import { INITIAL_JOBS } from '@/lib/seedJobs';
+import { broadcastJobToWhatsAppGroup } from '@/lib/whatsappSender';
+import { broadcastJobToFacebook } from '@/lib/facebookSender';
 
 export async function GET(req: NextRequest) {
   try {
     await dbConnect();
 
-    // Check if initial seed is needed
-    const count = await Job.countDocuments();
-    if (count === 0) {
-      await Job.insertMany(INITIAL_JOBS);
+    // Sync jobs cleanly
+    for (const j of INITIAL_JOBS) {
+      const existing = await Job.findOne({ $or: [{ slug: j.slug }, { code: j.code }] });
+      if (existing) {
+        await Job.updateOne({ _id: existing._id }, { $set: j });
+      } else {
+        await Job.create(j);
+      }
     }
 
     const { searchParams } = new URL(req.url);
     const keyword = searchParams.get('keyword');
     const city = searchParams.get('city');
+    const district = searchParams.get('district');
     const category = searchParams.get('category');
     const type = searchParams.get('type');
+    const companySlug = searchParams.get('companySlug');
     const minSalary = searchParams.get('minSalary');
     const featured = searchParams.get('featured');
 
@@ -28,7 +36,16 @@ export async function GET(req: NextRequest) {
         { title: { $regex: keyword, $options: 'i' } },
         { company: { $regex: keyword, $options: 'i' } },
         { description: { $regex: keyword, $options: 'i' } },
+        { district: { $regex: keyword, $options: 'i' } },
       ];
+    }
+
+    if (companySlug) {
+      filter.companySlug = companySlug;
+    }
+
+    if (district && district !== 'all') {
+      filter.district = { $regex: district, $options: 'i' };
     }
 
     if (city && city !== 'all') {
@@ -90,6 +107,7 @@ export async function POST(req: NextRequest) {
       title: body.title,
       slug,
       company: body.company,
+      companySlug: body.companySlug || '',
       companyLogo: body.companyLogo || '🏢',
       category: body.category,
       city: body.city,
@@ -111,9 +129,17 @@ export async function POST(req: NextRequest) {
       urgent: Boolean(body.urgent),
     });
 
+    // Automatically broadcast to WhatsApp Group and Facebook Page in the background
+    broadcastJobToWhatsAppGroup(newJob).catch((err) =>
+      console.error('[Auto WhatsApp Broadcast Failed]:', err)
+    );
+    broadcastJobToFacebook(newJob).catch((err) =>
+      console.error('[Auto Facebook Broadcast Failed]:', err)
+    );
+
     return NextResponse.json({
       success: true,
-      message: 'تم إضافة الوظيفة بنجاح!',
+      message: 'تم إضافة الوظيفة بنجاح ونشرها!',
       job: newJob,
     });
   } catch (error: any) {
