@@ -27,6 +27,12 @@ export function formatJobFacebookPost(job: IJobForBroadcast): string {
       ? job.requirements.slice(0, 3).map((r) => `  ✓ ${r}`).join('\n')
       : '  ✓ مؤهل مناسب والجدية في العمل.';
 
+  const contactText = job.emailContact
+    ? `📧 إيميل التقديم المباشر (HR): ${job.emailContact}\n`
+    : job.whatsappContact
+    ? `📱 واتساب جهة العمل: ${job.whatsappContact}\n`
+    : '';
+
   return (
     `📢 فرصة عمل شاغرة جديدة في ${job.city}! 🌟\n\n` +
     `💼 المسمى الوظيفي: ${job.title}\n` +
@@ -36,7 +42,8 @@ export function formatJobFacebookPost(job: IJobForBroadcast): string {
     `⏰ نوع الدوام: ${job.type || 'دوام كامل'}\n\n` +
     `📋 الشروط والمتطلبات:\n` +
     `${requirementsText}\n\n` +
-    `📲 للتقديم الفوري والتفاصيل الكاملة عبر المنصة أو الواتساب:\n` +
+    contactText +
+    `📲 للتقديم ومعرفة كافة الشروط والتفاصيل عبر موقع وظائف السويس:\n` +
     `👉 ${jobUrl}\n\n` +
     `#وظائف_السويس #شغل #وظائف_مصر #العين_السخنة #توظيف`
   );
