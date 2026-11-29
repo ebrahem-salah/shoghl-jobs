@@ -18,6 +18,7 @@ export interface IJobForBroadcast {
   requirements?: string[];
   benefits?: string[];
   whatsappContact?: string;
+  emailContact?: string;
 }
 
 /**

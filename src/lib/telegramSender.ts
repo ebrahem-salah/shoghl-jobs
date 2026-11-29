@@ -27,6 +27,12 @@ export function formatJobTelegramMessage(job: IJobForBroadcast): string {
       ? job.requirements.slice(0, 3).map((r) => `  ▫️ ${r}`).join('\n')
       : '  ▫️ مؤهل مناسب والجدية في العمل.';
 
+  const contactText = job.emailContact
+    ? `📧 <b>إيميل التوظيف المباشر (HR):</b> <code>${job.emailContact}</code>\n`
+    : job.whatsappContact
+    ? `📱 <b>واتساب جهة العمل:</b> <code>${job.whatsappContact}</code>\n`
+    : '';
+
   return (
     `📢 <b>فرصة عمل شاغرة جديدة في ${job.city}!</b> ✨\n\n` +
     `💼 <b>المسمى الوظيفي:</b> ${job.title}\n` +
@@ -36,7 +42,8 @@ export function formatJobTelegramMessage(job: IJobForBroadcast): string {
     `⏰ <b>نوع الدوام:</b> ${job.type || 'دوام كامل'}\n\n` +
     `📋 <b>أهم الشروط والمتطلبات:</b>\n` +
     `${requirementsText}\n\n` +
-    `🔗 <b>رابط التفاصيل والتقديم:</b>\n` +
+    contactText +
+    `🔗 <b>رابط التفاصيل والتقديم المباشر:</b>\n` +
     `<a href="${jobUrl}">${jobUrl}</a>\n\n` +
     `#وظائف_السويس #شغل #توظيف_السويس`
   );
