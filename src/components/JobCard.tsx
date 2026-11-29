@@ -11,20 +11,34 @@ import {
   ArrowLeft,
   Bot,
   Zap,
+  Mail,
 } from 'lucide-react';
-import { IJob, getWhatsAppJobApplyLink } from '@/lib/jobHelpers';
+import { IJob, getWhatsAppJobApplyLink, getEmailJobApplyLink } from '@/lib/jobHelpers';
 
 interface JobCardProps {
   job: IJob;
 }
 
 export default function JobCard({ job }: JobCardProps) {
-  const applyLink = getWhatsAppJobApplyLink(job.whatsappContact, {
-    code: job.code,
-    title: job.title,
-    company: job.company,
-    city: job.city,
-  });
+  const hasWhatsApp = Boolean(job.whatsappContact && job.whatsappContact.trim() !== '');
+  const hasEmail = Boolean(job.emailContact && job.emailContact.trim() !== '');
+
+  const whatsAppLink = hasWhatsApp
+    ? getWhatsAppJobApplyLink(job.whatsappContact!, {
+        code: job.code,
+        title: job.title,
+        company: job.company,
+        city: job.city,
+      })
+    : '';
+
+  const emailLink = hasEmail
+    ? getEmailJobApplyLink(job.emailContact!, {
+        code: job.code,
+        title: job.title,
+        company: job.company,
+      })
+    : '';
 
   const salaryDisplay = job.hideSalary
     ? 'راتب تنافسي يحدد بالمقابلة'
@@ -116,17 +130,34 @@ export default function JobCard({ job }: JobCardProps) {
         </div>
       </div>
 
-      {/* Dual Actions */}
+      {/* Action Buttons */}
       <div className="space-y-2 pt-3 border-t border-stone-100 dark:border-[#2C3831]">
-        <a
-          href={applyLink}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-full py-3 rounded-2xl bg-[#2E7D59] hover:bg-[#378F67] active:scale-98 text-white font-black text-xs shadow-sm transition-all flex items-center justify-center gap-2"
-        >
-          <MessageSquare className="w-4 h-4" />
-          <span>تقديم عبر الواتساب فوراً</span>
-        </a>
+        {hasWhatsApp ? (
+          <a
+            href={whatsAppLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full py-3 rounded-2xl bg-[#2E7D59] hover:bg-[#378F67] active:scale-98 text-white font-black text-xs shadow-sm transition-all flex items-center justify-center gap-2"
+          >
+            <MessageSquare className="w-4 h-4" />
+            <span>تقديم عبر واتساب جهة العمل</span>
+          </a>
+        ) : hasEmail ? (
+          <a
+            href={emailLink}
+            className="w-full py-3 rounded-2xl bg-[#3A604D] hover:bg-[#47735D] active:scale-98 text-white font-black text-xs shadow-sm transition-all flex items-center justify-center gap-2"
+          >
+            <Mail className="w-4 h-4" />
+            <span>إرسال الـ CV للشركة (إيميل HR)</span>
+          </a>
+        ) : (
+          <Link
+            href={`/jobs/${job.slug}`}
+            className="w-full py-3 rounded-2xl bg-[#3A604D] hover:bg-[#47735D] active:scale-98 text-white font-black text-xs shadow-sm transition-all flex items-center justify-center gap-2"
+          >
+            <span>تقديم وتفاصيل الوظيفة</span>
+          </Link>
+        )}
 
         <Link
           href={`/jobs/${job.slug}`}

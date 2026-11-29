@@ -80,7 +80,7 @@ const CompanySchema: Schema<ICompanyDocument> = new Schema(
     },
     whatsapp: {
       type: String,
-      required: true,
+      default: '',
       trim: true,
     },
     email: {

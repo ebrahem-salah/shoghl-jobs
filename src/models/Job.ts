@@ -121,7 +121,7 @@ const JobSchema: Schema<IJobDocument> = new Schema(
     },
     whatsappContact: {
       type: String,
-      required: [true, 'رقم واتساب للتواصل مطلوب'],
+      default: '',
       trim: true,
     },
     emailContact: {

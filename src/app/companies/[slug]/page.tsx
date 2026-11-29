@@ -199,24 +199,26 @@ export default function CompanyDetailPage() {
 
             {/* Direct CTAs */}
             <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
-              <a
-                href={hrWhatsappLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 md:flex-initial inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#2E7D59] hover:bg-[#26684A] active:scale-95 text-white text-xs font-black shadow-md shadow-[#2E7D59]/25 transition-all"
-              >
-                <MessageSquare className="w-4 h-4" />
-                <span>واتساب التوظيف المباشر</span>
-              </a>
-
               {company.email && (
                 <a
-                  href={`mailto:${company.email}?subject=${encodeURIComponent(`طلب توظيف / سيرة ذاتية - منصة شغل`)}`}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-[#FAF8F5] dark:bg-[#222E26] hover:bg-stone-200 text-stone-800 dark:text-stone-200 text-xs font-bold border border-stone-200 dark:border-[#2C3831] transition-all"
-                  title="إرسال السيرة الذاتية بالإيميل"
+                  href={`mailto:${company.email}?subject=${encodeURIComponent(`طلب توظيف / سيرة ذاتية - ${company.name}`)}`}
+                  className="flex-1 md:flex-initial inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#3A604D] hover:bg-[#47735D] active:scale-95 text-white text-xs font-black shadow-md shadow-[#3A604D]/25 transition-all"
+                  title="إرسال السيرة الذاتية لإدارة الموارد البشرية"
                 >
-                  <Mail className="w-4 h-4 text-[#3A604D]" />
-                  <span>إيميل HR</span>
+                  <Mail className="w-4 h-4" />
+                  <span>إرسال الـ CV (إيميل HR)</span>
+                </a>
+              )}
+
+              {company.whatsapp && company.whatsapp.trim() !== '' && (
+                <a
+                  href={hrWhatsappLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 md:flex-initial inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#2E7D59] hover:bg-[#26684A] active:scale-95 text-white text-xs font-black shadow-md shadow-[#2E7D59]/25 transition-all"
+                >
+                  <MessageSquare className="w-4 h-4" />
+                  <span>واتساب التوظيف</span>
                 </a>
               )}
 

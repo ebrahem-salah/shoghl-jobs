@@ -20,7 +20,7 @@ export interface IJob {
   description: string;
   requirements: string[];
   benefits: string[];
-  whatsappContact: string;
+  whatsappContact?: string;
   emailContact?: string;
   source: 'web' | 'whatsapp_bot';
   status: 'active' | 'closed' | 'pending';
@@ -52,6 +52,27 @@ export function getWhatsAppJobApplyLink(
   );
 
   return `https://wa.me/${cleanPhone}?text=${text}`;
+}
+
+// Generate prefilled Email job application mailto link
+export function getEmailJobApplyLink(
+  email: string,
+  job: {
+    code: string;
+    title: string;
+    company: string;
+  }
+): string {
+  if (!email) return '';
+  const subject = encodeURIComponent(`طلب توظيف: ${job.title} (كود #${job.code}) - منصة شغل`);
+  const body = encodeURIComponent(
+    `السادة إدارة الموارد البشرية والتوظيف في ${job.company}،\n\n` +
+    `تحية طيبة وبعد،\n\n` +
+    `أود التقدم لشغل وظيفة "${job.title}" المعلنة عبر منصة شغل (الرمز المرجعي: #${job.code}).\n\n` +
+    `مرفق مع هذا البريد سيرتي الذاتية (CV) ومستعد لإجراء المقابلة الشخصية.\n\n` +
+    `شاكراً لكم حسن تعاونكم، وتفضلوا بقبول فائق الاحترام.`
+  );
+  return `mailto:${email}?subject=${subject}&body=${body}`;
 }
 
 // Generate WhatsApp bot submission link

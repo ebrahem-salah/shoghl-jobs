@@ -16,8 +16,12 @@ import {
   Sparkles,
   Bot,
   Zap,
+  Mail,
+  Copy,
+  Check,
+  ExternalLink,
 } from 'lucide-react';
-import { IJob, getWhatsAppJobApplyLink } from '@/lib/jobHelpers';
+import { IJob, getWhatsAppJobApplyLink, getEmailJobApplyLink } from '@/lib/jobHelpers';
 
 export default function JobDetailsPage() {
   const params = useParams();
@@ -28,6 +32,7 @@ export default function JobDetailsPage() {
   const [relatedJobs, setRelatedJobs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [copiedEmail, setCopiedEmail] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -81,12 +86,33 @@ export default function JobDetailsPage() {
     );
   }
 
-  const applyLink = getWhatsAppJobApplyLink(job.whatsappContact, {
-    code: job.code,
-    title: job.title,
-    company: job.company,
-    city: job.city,
-  });
+  const hasWhatsApp = Boolean(job.whatsappContact && job.whatsappContact.trim() !== '');
+  const hasEmail = Boolean(job.emailContact && job.emailContact.trim() !== '');
+
+  const whatsAppLink = hasWhatsApp
+    ? getWhatsAppJobApplyLink(job.whatsappContact!, {
+        code: job.code,
+        title: job.title,
+        company: job.company,
+        city: job.city,
+      })
+    : '';
+
+  const emailLink = hasEmail
+    ? getEmailJobApplyLink(job.emailContact!, {
+        code: job.code,
+        title: job.title,
+        company: job.company,
+      })
+    : '';
+
+  const handleCopyEmail = () => {
+    if (job.emailContact) {
+      navigator.clipboard.writeText(job.emailContact);
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 2000);
+    }
+  };
 
   const salaryDisplay = job.hideSalary
     ? 'راتب تنافسي يحدد بالمقابلة'
@@ -120,15 +146,25 @@ export default function JobDetailsPage() {
               <Share2 className="w-4 h-4" />
             </a>
 
-            <a
-              href={applyLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-5 py-2.5 rounded-2xl bg-[#2E7D59] hover:bg-[#378F67] text-white font-black text-xs shadow-md shadow-[#2E7D59]/20 transition-all flex items-center gap-2"
-            >
-              <MessageSquare className="w-4 h-4" />
-              <span>تقديم بالواتساب</span>
-            </a>
+            {hasEmail ? (
+              <a
+                href={emailLink}
+                className="px-5 py-2.5 rounded-2xl bg-[#3A604D] hover:bg-[#47735D] text-white font-black text-xs shadow-md shadow-[#3A604D]/20 transition-all flex items-center gap-2"
+              >
+                <Mail className="w-4 h-4" />
+                <span>إرسال السيرة الذاتية (HR)</span>
+              </a>
+            ) : hasWhatsApp ? (
+              <a
+                href={whatsAppLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-5 py-2.5 rounded-2xl bg-[#2E7D59] hover:bg-[#378F67] text-white font-black text-xs shadow-md shadow-[#2E7D59]/20 transition-all flex items-center gap-2"
+              >
+                <MessageSquare className="w-4 h-4" />
+                <span>تقديم بالواتساب</span>
+              </a>
+            ) : null}
           </div>
         </div>
       </header>
@@ -260,24 +296,85 @@ export default function JobDetailsPage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-stone-400">طريقة التقديم:</span>
-                  <span className="font-bold text-[#2E7D59] dark:text-[#82C3A3]">واتساب مباشر</span>
+                  <span className="font-bold text-[#3A604D] dark:text-[#82C3A3]">
+                    {hasWhatsApp && hasEmail ? 'إيميل أو واتساب' : hasEmail ? 'البريد الإلكتروني للشركة' : hasWhatsApp ? 'واتساب جهة العمل' : 'عبر المنصة'}
+                  </span>
                 </div>
               </div>
 
-              {/* Apply Button */}
-              <a
-                href={applyLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full py-4 rounded-2xl bg-[#2E7D59] hover:bg-[#378F67] active:scale-95 text-white font-black text-sm shadow-md shadow-[#2E7D59]/20 transition-all flex items-center justify-center gap-2"
-              >
-                <MessageSquare className="w-5 h-5" />
-                <span>قدم سيرتك الذاتية عبر الواتساب</span>
-              </a>
+              {/* Apply Actions */}
+              <div className="space-y-3">
+                {hasEmail && (
+                  <div className="space-y-2">
+                    <a
+                      href={emailLink}
+                      className="w-full py-4 rounded-2xl bg-[#3A604D] hover:bg-[#47735D] active:scale-95 text-white font-black text-sm shadow-md shadow-[#3A604D]/25 transition-all flex items-center justify-center gap-2"
+                    >
+                      <Mail className="w-5 h-5" />
+                      <span>إرسال السيرة الذاتية عبر الإيميل</span>
+                    </a>
 
-              <p className="text-[11px] text-center text-stone-400 leading-relaxed">
-                ستفتح لك محادثة واتساب رسمية ومجهزة مسبقاً بكود الوظيفة لتسليم الـ CV مباشرة.
-              </p>
+                    <div className="bg-stone-100 dark:bg-[#151D19] p-3 rounded-2xl border border-stone-200 dark:border-[#2C3831] flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 overflow-hidden text-xs">
+                        <span className="text-stone-400 shrink-0">إيميل HR:</span>
+                        <span className="font-mono font-bold text-stone-800 dark:text-stone-200 truncate select-all">
+                          {job.emailContact}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleCopyEmail}
+                        className="px-2.5 py-1 rounded-xl bg-white dark:bg-[#232E27] hover:bg-stone-50 border border-stone-200 dark:border-[#2E3C34] text-[11px] font-bold text-stone-700 dark:text-stone-300 transition-colors flex items-center gap-1 shrink-0"
+                      >
+                        {copiedEmail ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-[#2E7D59]" />
+                            <span>تم النسخ</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5 text-stone-400" />
+                            <span>نسخ</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    <p className="text-[11px] text-center text-stone-500 dark:text-stone-400 leading-relaxed">
+                      يُرجى إرفاق الـ CV وكتابة كود الوظيفة (<strong className="text-stone-800 dark:text-stone-200 font-mono">#{job.code}</strong>) في عنوان الإيميل.
+                    </p>
+                  </div>
+                )}
+
+                {hasWhatsApp && (
+                  <div className="space-y-2">
+                    <a
+                      href={whatsAppLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full py-3.5 rounded-2xl bg-[#2E7D59] hover:bg-[#378F67] active:scale-95 text-white font-black text-sm shadow-md shadow-[#2E7D59]/20 transition-all flex items-center justify-center gap-2"
+                    >
+                      <MessageSquare className="w-5 h-5" />
+                      <span>تواصل مع HR الوظيفة عبر واتساب</span>
+                    </a>
+                    {!hasEmail && (
+                      <p className="text-[11px] text-center text-stone-400 leading-relaxed">
+                        ستفتح لك محادثة واتساب رسمية ومجهزة مسبقاً بكود الوظيفة لتسليم الـ CV مباشرة.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {job.companySlug && (
+                  <Link
+                    href={`/companies/${job.companySlug}`}
+                    className="w-full py-2.5 rounded-2xl bg-stone-100 dark:bg-[#222E26] hover:bg-stone-200 dark:hover:bg-[#2C3B31] text-stone-700 dark:text-stone-300 font-bold text-xs transition-colors flex items-center justify-center gap-1.5"
+                  >
+                    <Building2 className="w-4 h-4 text-[#3A604D]" />
+                    <span>الملف التعريفي للشركة وكافة وظائفها</span>
+                  </Link>
+                )}
+              </div>
 
             </div>
 

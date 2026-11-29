@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
       for (const comp of INITIAL_COMPANIES) {
         await Company.updateOne(
           { slug: comp.slug },
-          { $setOnInsert: comp },
+          { $set: comp },
           { upsert: true }
         );
       }
