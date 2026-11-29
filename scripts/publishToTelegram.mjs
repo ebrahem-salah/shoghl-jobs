@@ -1,4 +1,5 @@
-// Re-broadcast all 36 jobs to Telegram group with official company emails and gentle pacing
+import { INITIAL_JOBS } from '../src/lib/seedJobs.ts';
+
 const BOT_TOKEN = '9244277637:AAEYeRVNgYkKxv1RFccCm2dfAN1xnbB9G_o';
 const CHAT_ID = '-1005791083560';
 const APP_URL = 'https://jobs.ebnywep.com';
@@ -105,12 +106,8 @@ async function sendWithRetry(job, index, total) {
 }
 
 async function main() {
-  console.log('Fetching active jobs from local API...');
-  const res = await fetch('http://localhost:3007/api/jobs');
-  const data = await res.json();
-  const jobs = data.jobs || [];
-
-  console.log(`Found ${jobs.length} jobs to publish with updated official company HR emails.`);
+  const jobs = INITIAL_JOBS;
+  console.log(`Starting publication of ${jobs.length} jobs with official company HR emails directly to Telegram...`);
 
   let successCount = 0;
   let failCount = 0;
@@ -120,7 +117,6 @@ async function main() {
     if (ok) successCount++;
     else failCount++;
 
-    // Polite delay between broadcasts
     await sleep(2500);
   }
 
