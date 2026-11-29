@@ -1,4 +1,4 @@
-// Broadcast all 36 jobs to Telegram group with gentle rate-limiting
+// Re-broadcast all 36 jobs to Telegram group with official company emails and gentle pacing
 const BOT_TOKEN = '9244277637:AAEYeRVNgYkKxv1RFccCm2dfAN1xnbB9G_o';
 const CHAT_ID = '-1005791083560';
 const APP_URL = 'https://jobs.ebnywep.com';
@@ -20,6 +20,12 @@ function formatJobTelegramMessage(job) {
       ? job.requirements.slice(0, 3).map((r) => `  ▫️ ${r}`).join('\n')
       : '  ▫️ مؤهل مناسب والجدية في العمل.';
 
+  const contactText = job.emailContact
+    ? `📧 <b>إيميل التوظيف المباشر (HR):</b> <code>${job.emailContact}</code>\n`
+    : job.whatsappContact
+    ? `📱 <b>واتساب جهة العمل:</b> <code>${job.whatsappContact}</code>\n`
+    : '';
+
   return (
     `📢 <b>فرصة عمل شاغرة جديدة في ${job.city}!</b> ✨\n\n` +
     `💼 <b>المسمى الوظيفي:</b> ${job.title}\n` +
@@ -29,7 +35,8 @@ function formatJobTelegramMessage(job) {
     `⏰ <b>نوع الدوام:</b> ${job.type || 'دوام كامل'}\n\n` +
     `📋 <b>أهم الشروط والمتطلبات:</b>\n` +
     `${requirementsText}\n\n` +
-    `🔗 <b>رابط التفاصيل والتقديم:</b>\n` +
+    contactText +
+    `🔗 <b>رابط التفاصيل والتقديم المباشر:</b>\n` +
     `<a href="${jobUrl}">${jobUrl}</a>\n\n` +
     `#وظائف_السويس #شغل #توظيف_السويس`
   );
@@ -39,45 +46,30 @@ async function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function main() {
-  console.log('Fetching active jobs from local API...');
-  const res = await fetch('http://localhost:3007/api/jobs');
-  const data = await res.json();
-  const jobs = data.jobs || [];
+async function sendWithRetry(job, index, total) {
+  const text = formatJobTelegramMessage(job);
+  const jobUrl = `${APP_URL}/jobs/${job.slug}`;
 
-  console.log(`Found ${jobs.length} jobs to publish.`);
-
-  let successCount = 0;
-  let failCount = 0;
-
-  for (let i = 0; i < jobs.length; i++) {
-    const job = jobs[i];
-    // Skip JOB-STEEL-01 since we already posted it as test
-    if (job.code === 'JOB-STEEL-01') {
-      console.log(`[${i + 1}/${jobs.length}] Skipping #JOB-STEEL-01 (already posted).`);
-      continue;
-    }
-
-    const text = formatJobTelegramMessage(job);
-    const jobUrl = `${APP_URL}/jobs/${job.slug}`;
-
-    const inlineKeyboard = {
-      inline_keyboard: [
-        [
-          {
-            text: '🚀 التقديم الآن والتفاصيل الكاملة',
-            url: jobUrl,
-          },
-        ],
-        [
-          {
-            text: '🌐 تصفح كافة وظائف السويس',
-            url: APP_URL,
-          },
-        ],
+  const inlineKeyboard = {
+    inline_keyboard: [
+      [
+        {
+          text: '🚀 التقديم الآن والتفاصيل الكاملة',
+          url: jobUrl,
+        },
       ],
-    };
+      [
+        {
+          text: '🌐 تصفح كافة وظائف السويس',
+          url: APP_URL,
+        },
+      ],
+    ],
+  };
 
+  let attempts = 0;
+  while (attempts < 3) {
+    attempts++;
     try {
       const resp = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
         method: 'POST',
@@ -92,24 +84,44 @@ async function main() {
 
       const result = await resp.json();
       if (result.ok) {
-        successCount++;
-        console.log(`[${i + 1}/${jobs.length}] ✅ Posted: #${job.code} - ${job.title} (${job.company})`);
+        console.log(`[${index + 1}/${total}] ✅ Posted: #${job.code} - ${job.title} (${job.company})`);
+        return true;
+      }
+
+      if (result.error_code === 429) {
+        const retryAfter = (result.parameters?.retry_after || 5) * 1000 + 1000;
+        console.log(`Rate limited on #${job.code}, waiting ${retryAfter / 1000}s before retry...`);
+        await sleep(retryAfter);
       } else {
-        failCount++;
-        console.error(`[${i + 1}/${jobs.length}] ❌ Failed #${job.code}:`, result.description);
-        if (result.error_code === 429) {
-          const retryAfter = (result.parameters?.retry_after || 5) * 1000;
-          console.log(`Rate limited, waiting ${retryAfter}ms...`);
-          await sleep(retryAfter);
-        }
+        console.error(`[${index + 1}/${total}] ❌ Failed #${job.code}:`, result.description);
+        return false;
       }
     } catch (err) {
-      failCount++;
-      console.error(`[${i + 1}/${jobs.length}] ❌ Network error for #${job.code}:`, err.message);
+      console.error(`[${index + 1}/${total}] ❌ Network error for #${job.code}:`, err.message);
+      await sleep(3000);
     }
+  }
+  return false;
+}
 
-    // 2.2 second polite delay between broadcasts
-    await sleep(2200);
+async function main() {
+  console.log('Fetching active jobs from local API...');
+  const res = await fetch('http://localhost:3007/api/jobs');
+  const data = await res.json();
+  const jobs = data.jobs || [];
+
+  console.log(`Found ${jobs.length} jobs to publish with updated official company HR emails.`);
+
+  let successCount = 0;
+  let failCount = 0;
+
+  for (let i = 0; i < jobs.length; i++) {
+    const ok = await sendWithRetry(jobs[i], i, jobs.length);
+    if (ok) successCount++;
+    else failCount++;
+
+    // Polite delay between broadcasts
+    await sleep(2500);
   }
 
   console.log(`\n🎉 Broadcasting finished! Success: ${successCount}, Failed: ${failCount}`);
