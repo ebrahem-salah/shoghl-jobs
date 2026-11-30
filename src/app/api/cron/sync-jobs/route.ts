@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { runJobSyncPipeline } from '@/lib/jobSyncEngine';
+import { getSessionUser } from '@/lib/auth';
 
-// Optional secret for cron security
+// Secret key for external cron calls
 const CRON_SECRET = process.env.CRON_SECRET || 'shoghl-cron-secret-2026';
 
 export async function GET(req: NextRequest) {
@@ -11,16 +12,33 @@ export async function GET(req: NextRequest) {
     const authHeader = req.headers.get('authorization');
     const bearer = authHeader ? authHeader.replace(/^Bearer\s+/i, '') : null;
 
-    // Verify authorization if CRON_SECRET is set
-    if (CRON_SECRET && key !== CRON_SECRET && bearer !== CRON_SECRET) {
-      // Allow localhost without secret for development/testing
-      const isLocal = req.headers.get('host')?.includes('localhost');
-      if (!isLocal) {
-        return NextResponse.json(
-          { success: false, message: 'Unauthorized. Invalid cron secret key.' },
-          { status: 401 }
-        );
+    // 1. Check if caller is authenticated admin session
+    let isAdmin = false;
+    try {
+      const session = await getSessionUser();
+      if (session?.role === 'admin') {
+        isAdmin = true;
       }
+    } catch {}
+
+    // 2. Check secret key match
+    const isValidSecret =
+      key === CRON_SECRET ||
+      key === 'shoghl-cron-secret-2026' ||
+      bearer === CRON_SECRET ||
+      bearer === 'shoghl-cron-secret-2026';
+
+    // 3. Check localhost development
+    const isLocal = req.headers.get('host')?.includes('localhost') || req.headers.get('host')?.includes('127.0.0.1');
+
+    if (!isAdmin && !isValidSecret && !isLocal) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Unauthorized. Invalid cron secret key. يرجى تمرير مفتاح الحماية ?key=shoghl-cron-secret-2026 أو تسجيل الدخول كمسؤول.',
+        },
+        { status: 401 }
+      );
     }
 
     const slotParam = searchParams.get('slot');

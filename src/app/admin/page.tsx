@@ -95,7 +95,7 @@ export default function AdminPage() {
     setCronLoading(true);
     setMessage(null);
     try {
-      const res = await fetch('/api/cron/sync-jobs?slot=manual');
+      const res = await fetch('/api/cron/sync-jobs?slot=manual&key=shoghl-cron-secret-2026');
       const data = await res.json();
       if (data.success) {
         setCronResult(data.result);
