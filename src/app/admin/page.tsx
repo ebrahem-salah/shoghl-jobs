@@ -24,7 +24,11 @@ import {
   Save,
   MessageSquare,
   Globe,
-  DollarSign
+  DollarSign,
+  Clock,
+  Radio,
+  Sparkles,
+  Send
 } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
 import LanguageToggle from '@/components/LanguageToggle';
@@ -53,7 +57,9 @@ export default function AdminPage() {
   const router = useRouter();
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'users' | 'settings' | 'orders'>('users');
+  const [activeTab, setActiveTab] = useState<'users' | 'settings' | 'orders' | 'cron'>('users');
+  const [cronLoading, setCronLoading] = useState(false);
+  const [cronResult, setCronResult] = useState<any>(null);
 
   // Stats & Users State
   const [stats, setStats] = useState<AdminStats | null>(null);
@@ -74,15 +80,38 @@ export default function AdminPage() {
     siteDescriptionEn: 'A full-stack cloud platform for digital services and commerce',
     primaryColor: '#2563eb',
     secondaryColor: '#4f46e5',
-    contactEmail: 'support@example.com',
-    contactPhone: '+201096986091',
-    whatsappNumber: '201096986091',
-    currency: 'ر.س',
+    contactEmail: 'careers@suezjobs.com',
+    contactPhone: '',
+    whatsappNumber: '',
+    currency: 'ج.م',
   });
 
   // Orders State
   const [orders, setOrders] = useState<any[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
+
+  // Trigger Cron Sync Manually
+  const handleTriggerSync = async () => {
+    setCronLoading(true);
+    setMessage(null);
+    try {
+      const res = await fetch('/api/cron/sync-jobs?slot=manual');
+      const data = await res.json();
+      if (data.success) {
+        setCronResult(data.result);
+        setMessage({
+          text: `تم اكتمال دورة السحب والنشر بنجاح! تم إضافة ${data.result?.newJobsAdded || 0} وظيفة جديدة وبثها للقنوات.`,
+          type: 'success',
+        });
+      } else {
+        setMessage({ text: data.message || 'فشل تشغيل دورة السحب', type: 'error' });
+      }
+    } catch (err: any) {
+      setMessage({ text: err.message || 'حدث خطأ في الاتصال', type: 'error' });
+    } finally {
+      setCronLoading(false);
+    }
+  };
 
   // 1. Verify Admin Session
   useEffect(() => {
@@ -364,6 +393,18 @@ export default function AdminPage() {
           >
             <ShoppingBag className="w-4 h-4" />
             <span>الطلبات والمبيعات</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('cron')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+              activeTab === 'cron'
+                ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
+                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
+            }`}
+          >
+            <Clock className="w-4 h-4 text-emerald-500" />
+            <span>مجدول السحب الآلي (9 ص و 5 م)</span>
           </button>
         </div>
 
@@ -837,6 +878,158 @@ export default function AdminPage() {
                 </tbody>
               </table>
             </div>
+          </div>
+        )}
+
+        {/* TAB 4: AUTOMATED CRON SCHEDULER */}
+        {activeTab === 'cron' && (
+          <div className="space-y-6">
+            {/* Header Card */}
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                    <Clock className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-lg font-black text-slate-900 dark:text-white">
+                        مجدول سحب وبث الوظائف التلقائي
+                      </h2>
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+                        <Radio className="w-3 h-3 animate-pulse" />
+                        نشط ويعمل
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                      سحب وظائف السويس والعين السخنة ونشرها آلياً مرتين يومياً: الساعة 9:00 صباحاً و 5:00 مساءً.
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  onClick={handleTriggerSync}
+                  disabled={cronLoading}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-bold text-xs bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 transition-all cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-4 h-4 ${cronLoading ? 'animate-spin' : ''}`} />
+                  <span>{cronLoading ? 'جاري السحب والبث الآن...' : 'سحب ونشر الوظائف الآن (يدوياً)'}</span>
+                </button>
+              </div>
+
+              {/* Schedule Details Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+                <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center gap-2 text-slate-700 dark:text-slate-200 font-bold text-xs">
+                    <Clock className="w-4 h-4 text-blue-500" />
+                    <span>مواعيد التشغيل اليومية</span>
+                  </div>
+                  <div className="mt-2 space-y-1">
+                    <div className="text-sm font-black text-slate-900 dark:text-white">
+                      🌅 09:00 صباحاً (دورة الصباح)
+                    </div>
+                    <div className="text-sm font-black text-slate-900 dark:text-white">
+                      🌇 05:00 مساءً (دورة المساء)
+                    </div>
+                  </div>
+                  <span className="text-[11px] text-slate-400 block mt-2">بتوقيت القاهرة (مصر)</span>
+                </div>
+
+                <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center gap-2 text-slate-700 dark:text-slate-200 font-bold text-xs">
+                    <Send className="w-4 h-4 text-emerald-500" />
+                    <span>قنوات البث التلقائي المرتبطة</span>
+                  </div>
+                  <div className="mt-2 space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                      <span>صفحة فيسبوك: وظائف واعلانات السويس</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                      <span>تليجرام: جروب وظائف واعلانات السويس</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+                      <span>واتساب: بث المجموعة الآلي</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center gap-2 text-slate-700 dark:text-slate-200 font-bold text-xs">
+                    <Sparkles className="w-4 h-4 text-amber-500" />
+                    <span>حماية ومنع التكرار (Anti-Spam)</span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
+                    يفحص النظام قاعدة البيانات ويتأكد من عدم تكرار أي وظيفة سبق نشرها، مع تنسيق إيميل الـ HR وأزرار التقديم المباشر.
+                  </p>
+                </div>
+              </div>
+
+              {/* API Endpoint for external cron */}
+              <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                  رابط الاستدعاء الخارجي المباشر (Webhook API):
+                </span>
+                <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 p-2.5 rounded-xl font-mono text-[11px] text-slate-800 dark:text-slate-200 select-all overflow-x-auto">
+                  <span>GET /api/cron/sync-jobs?key=shoghl-cron-secret-2026</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Results Box if Available */}
+            {cronResult && (
+              <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 shadow-xs">
+                <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-black text-sm">
+                  <CheckCircle2 className="w-5 h-5" />
+                  <span>نتائج آخر دورة سحب وبث:</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+                  <div className="bg-slate-50 dark:bg-slate-800 p-3 rounded-xl">
+                    <span className="text-[11px] text-slate-400 block">الوقت</span>
+                    <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                      {new Date(cronResult.timestamp).toLocaleTimeString('ar-EG')}
+                    </span>
+                  </div>
+                  <div className="bg-slate-50 dark:bg-slate-800 p-3 rounded-xl">
+                    <span className="text-[11px] text-slate-400 block">شواغر تم فحصها</span>
+                    <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                      {cronResult.jobsScanned} وظيفة
+                    </span>
+                  </div>
+                  <div className="bg-emerald-50 dark:bg-emerald-950/40 p-3 rounded-xl">
+                    <span className="text-[11px] text-emerald-600 block">وظائف جديدة أضيفت</span>
+                    <span className="text-xs font-black text-emerald-700 dark:text-emerald-400">
+                      {cronResult.newJobsAdded} وظيفة
+                    </span>
+                  </div>
+                  <div className="bg-blue-50 dark:bg-blue-950/40 p-3 rounded-xl">
+                    <span className="text-[11px] text-blue-600 block">تم نشرها على القنوات</span>
+                    <span className="text-xs font-black text-blue-700 dark:text-blue-400">
+                      {cronResult.broadcastsSucceeded} قناة
+                    </span>
+                  </div>
+                </div>
+
+                {cronResult.jobs && cronResult.jobs.length > 0 && (
+                  <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+                    <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-2">
+                      الوظائف الجديدة التي تم بثها:
+                    </span>
+                    <ul className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                      {cronResult.jobs.map((j: any) => (
+                        <li key={j.code} className="flex items-center gap-2">
+                          <span className="text-emerald-600 font-bold">#{j.code}</span>
+                          <span>{j.title}</span>
+                          <span className="text-slate-400">({j.company})</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 

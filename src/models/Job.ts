@@ -21,7 +21,7 @@ export interface IJobDocument extends Document {
   benefits: string[];
   whatsappContact: string;
   emailContact?: string;
-  source: 'web' | 'whatsapp_bot';
+  source: 'web' | 'whatsapp_bot' | 'auto_scraper' | 'cron_sync';
   status: 'active' | 'closed' | 'pending';
   viewsCount: number;
   applicationsCount: number;
@@ -131,7 +131,7 @@ const JobSchema: Schema<IJobDocument> = new Schema(
     },
     source: {
       type: String,
-      enum: ['web', 'whatsapp_bot'],
+      enum: ['web', 'whatsapp_bot', 'auto_scraper', 'cron_sync'],
       default: 'web',
     },
     status: {
