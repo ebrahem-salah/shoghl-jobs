@@ -132,9 +132,16 @@ export default function HomePage() {
               </div>
             </Link>
 
-            <nav className="hidden lg:flex items-center gap-1 text-xs font-bold text-stone-600 dark:text-stone-300">
+            <nav className="hidden lg:flex items-center gap-1.5 text-xs font-bold text-stone-600 dark:text-stone-300">
               <Link href="/" className="px-3 py-2 rounded-xl bg-[#EEF5F1] dark:bg-[#1C2C23] text-[#2E5E44] dark:text-[#82C3A3]">
                 الوظائف المتاحة
+              </Link>
+              <Link
+                href="/abroad"
+                className="px-3 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-500/20 transition-colors flex items-center gap-1.5 shadow-xs"
+              >
+                <span>✈️ وظائف بالخارج للمصريين</span>
+                <span className="text-[9px] bg-amber-500 text-white px-1.5 py-0.5 rounded-full font-black">جديد</span>
               </Link>
               <Link
                 href="/companies"
@@ -147,7 +154,14 @@ export default function HomePage() {
           </div>
 
           {/* Action CTAs */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Link
+              href="/abroad"
+              className="inline-flex items-center gap-1.5 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-500/30 text-xs font-bold transition-all shadow-xs"
+            >
+              <span>✈️ وظائف الخارج</span>
+            </Link>
+
             <Link
               href="/companies"
               className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-stone-100 dark:bg-[#1D2721] hover:bg-stone-200 text-stone-700 dark:text-stone-200 text-xs font-bold transition-all"
@@ -201,6 +215,13 @@ export default function HomePage() {
           {/* Quick Hub Tags */}
           <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold max-w-3xl mx-auto mb-8">
             <span className="text-stone-400 text-[11px] ml-1">الوجهات الأكثر طلباً:</span>
+            <Link
+              href="/abroad"
+              className="px-3 py-1.5 rounded-xl border text-[11px] transition-all cursor-pointer bg-gradient-to-r from-amber-500/15 to-amber-600/15 hover:from-amber-500/25 hover:to-amber-600/25 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-800 font-bold flex items-center gap-1 shadow-xs"
+            >
+              <span>✈️ وظائف بالخارج (الخليج وأوروبا)</span>
+              <span className="text-[9px] bg-amber-600 text-white px-1 py-0.2 rounded-full font-extrabold">مطلوب مصريين</span>
+            </Link>
             {[
               { id: 'السويس', label: 'السويس والعين السخنة ⚓', isCity: true },
               { id: 'القاهرة', label: 'القاهرة والتجمع والمعادي 🏙️', isCity: true },
