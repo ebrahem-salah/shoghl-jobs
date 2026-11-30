@@ -49,7 +49,7 @@ export default function JobCard({ job }: JobCardProps) {
     : 'راتب مجزي ومزايا';
 
   return (
-    <div className="bg-white dark:bg-[#1B231F] rounded-3xl p-6 border border-stone-200/90 dark:border-[#2C3831] shadow-xs hover:shadow-md hover:border-[#3A604D]/40 dark:hover:border-[#527A65]/40 transition-all duration-300 flex flex-col justify-between group">
+    <div className="bg-white dark:bg-[#1B231F] rounded-3xl p-4 sm:p-6 border border-stone-200/90 dark:border-[#2C3831] shadow-xs hover:shadow-md hover:border-[#3A604D]/40 dark:hover:border-[#527A65]/40 transition-all duration-300 flex flex-col justify-between group touch-manipulation">
       <div>
         {/* Top Badges & Logo */}
         <div className="flex items-start justify-between gap-3 mb-4">

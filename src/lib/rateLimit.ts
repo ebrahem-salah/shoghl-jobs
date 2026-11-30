@@ -1,78 +1,99 @@
 /**
- * In-Memory Sliding Window Rate Limiter
- * Protects auth endpoints (login, forgot-password, OTP) from brute-force & spam attacks.
+ * In-memory sliding window rate limiter
+ * Protects auth endpoints, bots, and public write APIs against abuse and DDoS.
  */
 
-interface RateLimitRecord {
-  count: number;
-  resetTime: number;
+interface RateLimitStore {
+  [key: string]: {
+    count: number;
+    resetTime: number;
+  };
 }
 
-const memoryStore = new Map<string, RateLimitRecord>();
+const store: RateLimitStore = {};
 
-// Periodically clean up expired records to avoid memory leaks
+// Clean up expired keys every 5 minutes to prevent memory leaks
 if (typeof setInterval !== 'undefined') {
   setInterval(() => {
     const now = Date.now();
-    for (const [key, record] of memoryStore.entries()) {
-      if (now > record.resetTime) {
-        memoryStore.delete(key);
+    for (const key of Object.keys(store)) {
+      if (store[key].resetTime <= now) {
+        delete store[key];
       }
     }
   }, 5 * 60 * 1000);
 }
 
 export interface RateLimitOptions {
-  intervalMs?: number; // Time window (default: 60,000ms = 1 minute)
-  maxRequests?: number; // Max allowed requests per window (default: 5)
+  intervalMs?: number; // Time window in ms (default: 60,000ms = 1 min)
+  maxRequests?: number; // Max requests allowed per window (default: 10)
 }
 
 export function checkRateLimit(
   identifier: string,
   options: RateLimitOptions = {}
-): { allowed: boolean; remaining: number; resetInSeconds: number } {
-  const intervalMs = options.intervalMs ?? 60 * 1000;
-  const maxRequests = options.maxRequests ?? 5;
+): {
+  allowed: boolean;
+  success: boolean;
+  limit: number;
+  remaining: number;
+  resetInSeconds: number;
+  resetTime: number;
+} {
+  const intervalMs = options.intervalMs || 60 * 1000;
+  const maxRequests = options.maxRequests || 10;
   const now = Date.now();
 
-  const record = memoryStore.get(identifier);
+  const record = store[identifier];
 
-  if (!record || now > record.resetTime) {
-    memoryStore.set(identifier, {
+  if (!record || record.resetTime <= now) {
+    store[identifier] = {
       count: 1,
       resetTime: now + intervalMs,
-    });
+    };
     return {
       allowed: true,
+      success: true,
+      limit: maxRequests,
       remaining: maxRequests - 1,
       resetInSeconds: Math.ceil(intervalMs / 1000),
+      resetTime: now + intervalMs,
     };
   }
 
   if (record.count >= maxRequests) {
+    const resetInSeconds = Math.max(1, Math.ceil((record.resetTime - now) / 1000));
     return {
       allowed: false,
+      success: false,
+      limit: maxRequests,
       remaining: 0,
-      resetInSeconds: Math.max(1, Math.ceil((record.resetTime - now) / 1000)),
+      resetInSeconds,
+      resetTime: record.resetTime,
     };
   }
 
   record.count += 1;
+  const resetInSeconds = Math.max(1, Math.ceil((record.resetTime - now) / 1000));
   return {
     allowed: true,
+    success: true,
+    limit: maxRequests,
     remaining: maxRequests - record.count,
-    resetInSeconds: Math.max(1, Math.ceil((record.resetTime - now) / 1000)),
+    resetInSeconds,
+    resetTime: record.resetTime,
   };
 }
 
+// Alias for flexibility
+export const rateLimit = checkRateLimit;
+
 export function getClientIp(req: Request): string {
-  const forwardedFor = req.headers.get('x-forwarded-for');
-  if (forwardedFor) {
-    return forwardedFor.split(',')[0].trim();
+  const forwarded = req.headers.get('x-forwarded-for');
+  if (forwarded) {
+    return forwarded.split(',')[0].trim();
   }
   const realIp = req.headers.get('x-real-ip');
-  if (realIp) {
-    return realIp.trim();
-  }
+  if (realIp) return realIp.trim();
   return '127.0.0.1';
 }

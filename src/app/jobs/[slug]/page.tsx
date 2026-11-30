@@ -124,8 +124,55 @@ export default function JobDetailsPage() {
 
   const shareText = encodeURIComponent(`فرصة عمل: ${job.title} في ${job.company} (${job.city})\nقدم الآن عبر الرابط:\n${typeof window !== 'undefined' ? window.location.href : ''}`);
 
+  const jobSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'JobPosting',
+    title: job.title,
+    description: job.description || `${job.title} في شركة ${job.company} بمحافظة ${job.city}`,
+    identifier: {
+      '@type': 'PropertyValue',
+      name: job.company,
+      value: job.code,
+    },
+    datePosted: job.createdAt || new Date().toISOString(),
+    validThrough: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString(),
+    employmentType: job.type === 'دوام جزئي' ? 'PART_TIME' : job.type === 'عقد مؤقت' ? 'CONTRACTOR' : 'FULL_TIME',
+    hiringOrganization: {
+      '@type': 'Organization',
+      name: job.company,
+      logo: job.companyLogo || undefined,
+    },
+    jobLocation: {
+      '@type': 'Place',
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: job.city,
+        addressRegion: job.district || job.city,
+        addressCountry: 'EG',
+      },
+    },
+    baseSalary:
+      !job.hideSalary && job.salaryMin
+        ? {
+            '@type': 'MonetaryAmount',
+            currency: job.currency === 'ج.م' ? 'EGP' : job.currency || 'EGP',
+            value: {
+              '@type': 'QuantitativeValue',
+              minValue: job.salaryMin,
+              maxValue: job.salaryMax || job.salaryMin,
+              unitText: 'MONTH',
+            },
+          }
+        : undefined,
+  };
+
   return (
     <div className="min-h-screen bg-[#FAF8F5] dark:bg-[#131916] text-[#222B26] dark:text-[#E4EBE7] font-sans selection:bg-[#3A604D] selection:text-white">
+      {/* Schema.org JobPosting for Google Jobs */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jobSchema) }}
+      />
       
       {/* Top Bar */}
       <header className="sticky top-0 z-40 bg-[#FAF8F5]/90 dark:bg-[#131916]/90 backdrop-blur-md border-b border-stone-200/80 dark:border-[#26332C]">

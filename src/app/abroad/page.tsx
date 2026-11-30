@@ -251,7 +251,7 @@ export default function AbroadJobsPage() {
             {filteredJobs.map((job) => (
               <div
                 key={job.code}
-                className="bg-white dark:bg-[#19231E] rounded-3xl p-6 border border-stone-200/90 dark:border-[#26332C] hover:border-amber-500/50 dark:hover:border-amber-500/40 hover:shadow-lg hover:shadow-amber-500/5 transition-all flex flex-col justify-between group"
+                className="bg-white dark:bg-[#19231E] rounded-3xl p-4 sm:p-6 border border-stone-200/90 dark:border-[#26332C] hover:border-amber-500/50 dark:hover:border-amber-500/40 hover:shadow-lg hover:shadow-amber-500/5 transition-all flex flex-col justify-between group touch-manipulation"
               >
                 <div>
                   {/* Card Header: Flag & Company */}
