@@ -16,15 +16,27 @@ function parseJobAnnouncement(text: string, senderPhone?: string) {
   let category = 'وظائف عامة وخدمات';
   let whatsappContact = senderPhone || '201096986091';
 
-  // 1. Extract phone number
+  // 1. Extract phone number and email
   const phoneMatch = text.match(/(01[0125][0-9]{8})/);
   if (phoneMatch) {
     whatsappContact = '20' + phoneMatch[1].slice(1);
   }
 
-  // 2. Extract city
-  const egyptianCities = ['السويس', 'القاهرة', 'الجيزة', 'الإسكندرية', 'الإسماعيلية', 'بورسعيد', 'المنصورة', 'طنطا', 'أسيوط', 'الشرقية', 'الزقازيق', 'عن بعد'];
-  for (const c of egyptianCities) {
+  let emailContact = '';
+  const emailMatch = text.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+  if (emailMatch) {
+    emailContact = emailMatch[1].trim();
+  }
+
+  // 2. Extract city / governorate
+  const egyptianLocations = [
+    'السويس', 'العين السخنة', 'عتاقة', 'القاهرة', 'الجيزة', 'الإسكندرية', 
+    'العاشر من رمضان', '6 أكتوبر', 'أكتوبر', 'الشيخ زايد', 'التجمع', 
+    'الإسماعيلية', 'بورسعيد', 'المنصورة', 'طنطا', 'الشرقية', 'الزقازيق', 
+    'القليوبية', 'العبور', 'مدينة السادات', 'المنوفية', 'البحر الأحمر', 
+    'الغردقة', 'شرم الشيخ', 'أسيوط', 'سوهاج', 'بني سويف', 'المنيا', 'قنا', 'عن بعد'
+  ];
+  for (const c of egyptianLocations) {
     if (text.includes(c)) {
       city = c;
       break;
@@ -32,22 +44,28 @@ function parseJobAnnouncement(text: string, senderPhone?: string) {
   }
 
   // 3. Extract Job Title (look for "مطلوب ...")
-  const titleMatch = text.match(/مطلوب\s+([\u0600-\u06FF\s]{3,35})(?:\s+في|\s+بمرتب|\s+براتب|\s+دوام|\s+خبرة|\s+للعمل|$)/i);
+  const titleMatch = text.match(/مطلوب\s+([\u0600-\u06FF\s]{3,45})(?:\s+في|\s+بمرتب|\s+براتب|\s+دوام|\s+خبرة|\s+للعمل|$)/i);
   if (titleMatch) {
     title = titleMatch[1].trim();
   }
 
-  // 4. Extract Category
-  if (/مبرمج|مطور|برمجة|ويب|سوفت|تطبيق|nextjs|react|python/i.test(text)) {
+  // 4. Extract Category (Schools, Corporate, Banking, Tech, Industry, Healthcare)
+  if (/مدرسة|مدرس|معلم|معلمة|تدريس|حضانه|حضانة|رياض أطفال|لغات|انترناشونال|international|igcse|sat|شؤون طلاب/i.test(text)) {
+    category = 'مدارس وتعليم وتدريس';
+  } else if (/بنك|مصرف|ائتمان|teller|خزينة|صراف|استثمار/i.test(text)) {
+    category = 'بنوك وقطاع مصرفي واستثمار';
+  } else if (/مبرمج|مطور|برمجة|ويب|سوفت|تطبيق|nextjs|react|python|مهندس شبكات|devops|cloud/i.test(text)) {
     category = 'برمجة وتكنولوجيا المعلومات';
-  } else if (/محاسب|حسابات|ضرائب|مالي/i.test(text)) {
+  } else if (/محاسب|حسابات|ضرائب|مالي|مراجعة/i.test(text)) {
     category = 'محاسبة ومالية';
   } else if (/مبيعات|تسويق|سوشيال|ماركتينج|كول سنتر|خدمة عملاء/i.test(text)) {
     category = 'مبيعات وتسويق';
   } else if (/شيف|كاشير|صالة|مطعم|باريستا|ويتر|مطبخ/i.test(text)) {
     category = 'مطاعم وضيافة';
-  } else if (/صيدلي|طبيب|تمريض|دكتور|عيادة|معمل/i.test(text)) {
-    category = 'طب ورعاية صحية';
+  } else if (/صيدلي|طبيب|تمريض|دكتور|عيادة|معمل|دعاية طبية|medical rep/i.test(text)) {
+    category = 'رعاية صحية ومستشفيات';
+  } else if (/مهندس|فني|صيانة|إنتاج|درفلة|لحام|تشغيل|مصنع|خطوط إنتاج/i.test(text)) {
+    category = 'هندسة وصناعات ثقيلة';
   } else if (/عقار|عقارات|فيلات|وسيط/i.test(text)) {
     category = 'عقارات واستثمار';
   } else if (/مصمم|جرافيك|فيديو|مونتير/i.test(text)) {
@@ -79,6 +97,7 @@ function parseJobAnnouncement(text: string, senderPhone?: string) {
     salaryMax,
     type,
     whatsappContact,
+    emailContact,
     description: text,
   };
 }
@@ -114,7 +133,7 @@ export async function POST(req: NextRequest) {
       title: parsed.title,
       slug,
       company: parsed.company,
-      companyLogo: '🤖',
+      companyLogo: parsed.category === 'مدارس وتعليم وتدريس' ? '🎓' : parsed.category.includes('بنوك') ? '🏦' : '🤖',
       category: parsed.category,
       city: parsed.city,
       type: parsed.type,
@@ -124,9 +143,10 @@ export async function POST(req: NextRequest) {
       currency: 'ج.م',
       hideSalary: parsed.salaryMin === 0,
       description: parsed.description,
-      requirements: ['تم استيراد تفاصيل الوظيفة وتأكيدها عبر بوت واتساب إبني ويب.'],
-      benefits: ['تقديم وتواصل فوري عبر الواتساب بنقرة واحدة.'],
+      requirements: ['تم استيراد وتأكيد تفاصيل الإعلان عبر منصة شغل الذكية.'],
+      benefits: ['تقديم وتواصل فوري مباشر عبر الإيميل أو الواتساب بنقرة واحدة.'],
       whatsappContact: parsed.whatsappContact,
+      emailContact: parsed.emailContact || '',
       source: 'whatsapp_bot',
       status: 'active',
       featured: false,

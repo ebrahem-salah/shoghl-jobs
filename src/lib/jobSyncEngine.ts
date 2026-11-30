@@ -201,6 +201,234 @@ const SUEZ_VACANCY_FEED = [
     benefits: ['رواتب مجزية وحوافز أداء دورية', 'فرص تدريب وتطوير مستمر', 'بيئة عمل طبية متطورة ومعتمدة دولياً'],
     emailContact: 'jobs@suez-healthcare.gov.eg',
   },
+
+  // ==========================================
+  // 🎓 TRACK 1: المدارس الخاصة والدولية واللغات (Private & International Schools)
+  // ==========================================
+  {
+    title: 'معلم لغة إنجليزية لغات ومناهج دولية (English Teacher)',
+    company: 'مدارس النيل المصرية الدولية (Nile Egyptian Schools)',
+    companySlug: 'nile-egyptian-schools',
+    category: 'مدارس وتعليم وتدريس',
+    city: 'السويس',
+    district: 'حي السلام - السويس',
+    type: 'دوام كامل',
+    experienceLevel: 'متوسط إلى خبير',
+    salaryMin: 12000,
+    salaryMax: 18000,
+    currency: 'ج.م',
+    hideSalary: false,
+    description: 'مطلوب معلمي لغة إنجليزية لتدريس المناهج الدولية والشهادة البريطانية مع إجادة أساليب التدريس التفاعلية والتحضير وفق خطة وزارة التربية والتعليم ووحدة شهادة النيل الدولية.',
+    requirements: [
+      'ليسانس ألسن أو آداب أو تربية (لغة إنجليزية)',
+      'إجادة تامة للغة الإنجليزية بنطق سليم وطلاقة (يفضل شهادة TEFL / CELTA)',
+      'خبرة سابقة بمدارس اللغات أو المدارس التجريبية والدولية لا تقل عن 3 سنوات',
+    ],
+    benefits: ['تأمين صحي واجتماعي شامل', 'حوافز أداء وامتحانات مجزية', 'دورات تدريبية معتمدة من كامبريدج'],
+    emailContact: 'recruitment@nile-schools.edu.eg',
+  },
+  {
+    title: 'معلم رياضيات باللغة الإنجليزية (Math Teacher - IGCSE & American)',
+    company: 'مدارس الشويفات الدولية (SABIS / Choueifat International)',
+    companySlug: 'choueifat-international',
+    category: 'مدارس وتعليم وتدريس',
+    city: 'الجيزة',
+    district: 'مدينة السادس من أكتوبر',
+    type: 'دوام كامل',
+    experienceLevel: 'خبير',
+    salaryMin: 16000,
+    salaryMax: 26000,
+    currency: 'ج.م',
+    hideSalary: false,
+    description: 'تدريس مادة الرياضيات (Math) لطلاب المراحل الإعدادية والثانوية وفق نظام سابيس العالمي وأنظمة الـ IGCSE والـ SAT، ومتابعة مستوى الطلاب الدوري وإعداد التقييمات التراكمية.',
+    requirements: [
+      'بكالوريوس علوم أو تربية (تخصص رياضيات باللغة الإنجليزية) أو هندسة',
+      'إتقان تدريس Math بالإنجليزية بطلاقة تامة',
+      'خبرة لا تقل عن 4 سنوات بالمدارس الدولية المعتمدة',
+    ],
+    benefits: ['رواتب تنافسية ممتازة وبدلات انتقال', 'تأمين طبي خاص شامل', 'خصومات على مصاريف أبناء العاملين'],
+    emailContact: 'careers@choueifat-egypt.com',
+  },
+  {
+    title: 'معلمة رياض أطفال وحضانة لغات (KG & Early Childhood Teacher)',
+    company: 'مدارس بدر تايجرز للغات (Badr Tigers Language School)',
+    companySlug: 'badr-tigers-schools',
+    category: 'مدارس وتعليم وتدريس',
+    city: 'السويس',
+    district: 'بورتوفيق - السويس',
+    type: 'دوام كامل',
+    experienceLevel: 'مبتدئ إلى متوسط',
+    salaryMin: 7500,
+    salaryMax: 11500,
+    currency: 'ج.م',
+    hideSalary: false,
+    description: 'التعامل مع الأطفال في مرحلة رياض الأطفال (KG1 & KG2) وتنمية المهارات السلوكية والحركية وتأسيس Phonics والأرقام بطرق التعليم النشط والألعاب التفاعلية.',
+    requirements: [
+      'بكالوريوس تربية طفولة مبكرة أو رياض أطفال أو آداب لغات',
+      'الصبر وحب العمل مع الأطفال والابتكار في وسائل الإيضاح',
+      'إجادة اللغة الإنجليزية بدرجة جيدة جداً',
+    ],
+    benefits: ['بيئة عمل تربوية راقية وداعمة', 'تأمين اجتماعي وصحي', 'مكافآت شهرية للأداء المتميز'],
+    emailContact: 'hr@badrtigers-schools.com',
+  },
+  {
+    title: 'مسؤول شؤون طلاب وإدارة مدرسية (Student Affairs Specialist)',
+    company: 'مدارس كابيتال الدولية (Capital International Schools)',
+    companySlug: 'capital-international-schools',
+    category: 'مدارس وتعليم وتدريس',
+    city: 'القاهرة',
+    district: 'القاهرة الجديدة - التجمع الخامس',
+    type: 'دوام كامل',
+    experienceLevel: 'متوسط',
+    salaryMin: 10000,
+    salaryMax: 15000,
+    currency: 'ج.م',
+    hideSalary: false,
+    description: 'استلام ومراجعة ملفات الطلاب الجدد والتحويلات المدرسية، التنسيق مع الإدارة التعليمية، وإدارة السجلات الرقمية للغياب والشهادات على نظام إدارة المدارس ERP.',
+    requirements: [
+      'مؤهل عال مناسب وإجادة تامة لقوانين الإدارات التعليمية المصرية',
+      'خبرة لا تقل عن سنتين في شؤون الطلاب بمدارس اللغات أو الدولية',
+      'إجادة ممتازة لحزمة مايكروسوفت أوفيس والتواصل باللغة الإنجليزية',
+    ],
+    benefits: ['مواصلات مؤمنة للتجمع ومناطق القاهرة', 'تأمين طبي واجتماعي', 'فرص تدريب إداري وترقية'],
+    emailContact: 'careers@cis-egypt.edu.eg',
+  },
+  {
+    title: 'معلم علوم وساينس لغات (Science Teacher - Prep & Secondary)',
+    company: 'مدارس رويال الدولية للغات (Royal Language Schools)',
+    companySlug: 'royal-language-schools',
+    category: 'مدارس وتعليم وتدريس',
+    city: 'الإسكندرية',
+    district: 'سموحة - الإسكندرية',
+    type: 'دوام كامل',
+    experienceLevel: 'متوسط',
+    salaryMin: 11000,
+    salaryMax: 17000,
+    currency: 'ج.م',
+    hideSalary: false,
+    description: 'تدريس مادة الساينس (Science/Biology/Chemistry) لطلاب المرحلة الإعدادية والثانوية في المعامل التفاعلية واستخدام الشاشات الذكية وفق خطط المنهج المعتمد.',
+    requirements: [
+      'بكالوريوس علوم أو تربية (شعبة بيولوجي أو كيمياء أو علوم إنجليزي)',
+      'مهارات عرض وشرح متميزة باللغة الإنجليزية',
+      'خبرة سابقة لا تقل عن عامين بمدارس اللغات',
+    ],
+    benefits: ['عقد سنوي وتأمينات كاملة', 'بيئة معامل مجهزة بأحدث الوسائل', 'حوافز تفوق وتكريم سنوي'],
+    emailContact: 'recruitment@royalschools-alex.com',
+  },
+
+  // ==========================================
+  // 💼 TRACK 2: كبرى الشركات ولينكد إن والتكنولوجيا (LinkedIn & Corporate & Tech)
+  // ==========================================
+  {
+    title: 'مهندس دعم شبكات وبنية تحتية سحابية (Cloud & Network Engineer)',
+    company: 'فودافون للحلول الذكية (_VOIS / Vodafone Egypt)',
+    companySlug: 'vodafone-vois-egypt',
+    category: 'برمجة وتكنولوجيا المعلومات',
+    city: 'الجيزة',
+    district: 'القرية الذكية - 6 أكتوبر',
+    type: 'دوام كامل',
+    experienceLevel: 'متوسط إلى خبير',
+    salaryMin: 22000,
+    salaryMax: 35000,
+    currency: 'ج.م',
+    hideSalary: false,
+    description: 'إدارة ومراقبة خوادم الشركات السحابية (AWS / Azure)، حل مشكلات الشبكات المعقدة والبروتوكولات وتقديم الدعم الفني لعملاء فودافون العالمية والمحلية بنظام العمل الهجين.',
+    requirements: [
+      'بكالوريوس هندسة اتصالات أو حاسبات أو علوم حاسب',
+      'حاصل على شهادات شبكات (CCNA / CCNP) أو سحابية (AWS / Azure Solutions)',
+      'إتقان تام للغة الإنجليزية تحدثاً وكتابة بطلاقة',
+    ],
+    benefits: ['نظام عمل هجين (يومين من المنزل)', 'تأمين صحي عائلي وتأمين على الحياة', 'خط هاتف مع باقة إنترنت ومكالمات مفتوحة'],
+    emailContact: 'vois.careers.egypt@vodafone.com',
+  },
+  {
+    title: 'مسؤول خدمات مصرفية وخزينة (Customer Service & Bank Teller)',
+    company: 'البنك التجاري الدولي (CIB Egypt)',
+    companySlug: 'cib-bank-egypt',
+    category: 'بنوك وقطاع مصرفي واستثمار',
+    city: 'السويس',
+    district: 'فرع السويس - شارع الجيش',
+    type: 'دوام كامل',
+    experienceLevel: 'حديث تخرج إلى متوسط',
+    salaryMin: 13000,
+    salaryMax: 19000,
+    currency: 'ج.م',
+    hideSalary: false,
+    description: 'تنفيذ العمليات المصرفية النقدية والإيداعات والسحوبات وتحويلات العملات، وتقديم الاستشارات البنكية للعملاء حول حسابات التوفير والشهادات والبطاقات الائتمانية.',
+    requirements: [
+      'بكالوريوس تجارة أو اقتصاد أو إدارة أعمال أو علوم مالية ومصرفية',
+      'تقدير عام جيد على الأقل، وإجادة مهارات التواصل وحسابات الدقة',
+      'إجادة اللغة الإنجليزية والتعامل مع برامج البنوك Core Banking',
+    ],
+    benefits: ['رواتب مجزية وأرباح سنوية منتظمة', 'تأمين طبي مصرفي شامل', 'مسار تدريب وتطوير مهني معتمد من المعهد المصرفي'],
+    emailContact: 'cib.recruitment@cibeg.com',
+  },
+  {
+    title: 'مندوب دعاية طبية ومبيعات دوائية (Medical Representative)',
+    company: 'شركة إيفا فارما للأدوية (EVA Pharma)',
+    companySlug: 'eva-pharma',
+    category: 'رعاية صحية ومستشفيات',
+    city: 'السويس',
+    district: 'منطقة القناة والبحر الأحمر',
+    type: 'دوام كامل',
+    experienceLevel: 'حديث تخرج إلى متوسط',
+    salaryMin: 11000,
+    salaryMax: 17000,
+    currency: 'ج.م',
+    hideSalary: false,
+    description: 'زيارة الأطباء والصيدليات والمستشفيات في قطاع السويس والإسماعيلية لشرح الخصائص العلمية للأدوية الحديثة وتحقيق المستهدف البيعي للمنتجات الدوائية.',
+    requirements: [
+      'بكالوريوس صيدلة أو طب بيطري أو علوم',
+      'شخصية طموحة، مهارات إقناع وتفاوض قوية، ومظهر لائق',
+      'امتلاك سيارة خاصة أو رخصة قيادة سارية',
+    ],
+    benefits: ['بدل سيارة وبنزين واستهلاك', 'عمولات بيعية شهرية مجزية', 'تغطية طبية وتأمينية راقية'],
+    emailContact: 'careers@evapharma.com',
+  },
+  {
+    title: 'مهندس كهرباء وصيانة خطوط إنتاج الكابلات والمحولات',
+    company: 'مجموعة السويدي إليكتريك (Elsewedy Electric)',
+    companySlug: 'elsewedy-electric',
+    category: 'هندسة وصناعات ثقيلة',
+    city: 'الشرقية',
+    district: 'المنطقة الصناعية - العاشر من رمضان',
+    type: 'دوام كامل',
+    experienceLevel: 'متوسط',
+    salaryMin: 14000,
+    salaryMax: 21000,
+    currency: 'ج.م',
+    hideSalary: false,
+    description: 'الصيانة الوقائية والدورية للوحات التوزيع والمحركات الكهربائية وأنظمة التحكم PLC في مصانع الكابلات والمحولات الكهربائية العملاقة بالعاشر من رمضان.',
+    requirements: [
+      'بكالوريوس هندسة قوى كهربائية أو تحكم آلي',
+      'خبرة لا تقل عن سنتين بمصانع الكابلات أو الصناعات الثقيلة',
+      'إجادة قراءة وتتبع المخططات الكهربائية والتعامل مع الأعطال المعقدة',
+    ],
+    benefits: ['مواصلات مغطاة لمدن الشرقية والقاهرة والقناة', 'أرباح سنوية ووجبة يومية', 'تأمين صحي واجتماعي خاص'],
+    emailContact: 'careers@elsewedy.com',
+  },
+  {
+    title: 'مشرف خطوط تعبئة وتغليف وجودة أغذية (Production Supervisor)',
+    company: 'شركة جهينة للصناعات الغذائية (Juhayna)',
+    companySlug: 'juhayna-food-industries',
+    category: 'هندسة وصناعات ثقيلة',
+    city: 'الجيزة',
+    district: 'المنطقة الصناعية الأولى - السادس من أكتوبر',
+    type: 'دوام كامل',
+    experienceLevel: 'متوسط',
+    salaryMin: 12500,
+    salaryMax: 18000,
+    currency: 'ج.م',
+    hideSalary: false,
+    description: 'الإشراف على ورديات خطوط تعبئة الألبان والعصائر الحديثة (Tetra Pak)، ومتابعة الالتزام بمعايير سلامة الغذاء ISO 22000 وتحقيق معدلات الإنتاج المستهدفة.',
+    requirements: [
+      'بكالوريوس زراعة (علوم أغذية) أو هندسة إنتاج أو علوم',
+      'خبرة 3 سنوات في مصانع الأغذية والمشروبات',
+      'مهارات قيادة الفريق وحل المشكلات التشغيلية السريعة',
+    ],
+    benefits: ['حوافز إنتاج شهرية وبدلات', 'تأمين طبي عائلي وبدل وجبة', 'شبكة أتوبيسات نقل للعاملين'],
+    emailContact: 'recruitment@juhayna.com',
+  },
 ];
 
 /**
@@ -243,9 +471,28 @@ export async function runJobSyncPipeline(slot: 'morning_9am' | 'evening_5pm' | '
         continue;
       }
 
-      // 3. Generate unique job code
-      const code = `SUEZ-${Math.floor(1000 + Math.random() * 9000)}`;
+      // 3. Generate unique job code & appropriate logo
+      const prefix = item.category.includes('مدارس')
+        ? 'EDU'
+        : item.category.includes('بنوك') || item.category.includes('برمجة')
+        ? 'CORP'
+        : item.city === 'السويس'
+        ? 'SUEZ'
+        : 'JOB';
+      const code = `${prefix}-${Math.floor(1000 + Math.random() * 9000)}`;
       const slug = `${baseSlug}-${Date.now().toString().slice(-4)}`;
+
+      const companyLogo = item.category.includes('مدارس')
+        ? '🎓'
+        : item.category.includes('بنوك')
+        ? '🏦'
+        : item.category.includes('برمجة')
+        ? '💻'
+        : item.category.includes('رعاية صحية')
+        ? '🏥'
+        : item.category.includes('فنادق')
+        ? '🏨'
+        : '🏢';
 
       // 4. Create new job record
       const createdJob: IJobDocument = await Job.create({
@@ -254,7 +501,7 @@ export async function runJobSyncPipeline(slot: 'morning_9am' | 'evening_5pm' | '
         slug,
         company: item.company,
         companySlug: item.companySlug,
-        companyLogo: '🏭',
+        companyLogo,
         category: item.category,
         city: item.city,
         district: item.district,

@@ -76,8 +76,10 @@ export function getEmailJobApplyLink(
 }
 
 // Generate WhatsApp bot submission link
-export function getWhatsAppBotSubmitLink(botPhone: string = '201096986091'): string {
-  const cleanPhone = botPhone.replace(/[^0-9]/g, '');
+export function getWhatsAppBotSubmitLink(botPhone: string = ''): string {
+  const phone = botPhone || process.env.NEXT_PUBLIC_WHATSAPP_BOT_NUMBER || '';
+  if (!phone) return '#';
+  const cleanPhone = phone.replace(/[^0-9]/g, '');
   const text = encodeURIComponent(
     `مرحباً بوت منصة شغل 🤖\nأود نشر إعلان وظيفة جديدة على الموقع تلقائياً.`
   );

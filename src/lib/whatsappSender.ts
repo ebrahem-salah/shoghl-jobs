@@ -8,6 +8,7 @@ export interface IJobForBroadcast {
   title: string;
   slug: string;
   company: string;
+  category?: string;
   city: string;
   district?: string;
   salaryMin?: number;

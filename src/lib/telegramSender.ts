@@ -33,6 +33,18 @@ export function formatJobTelegramMessage(job: IJobForBroadcast): string {
     ? `📱 <b>واتساب جهة العمل:</b> <code>${job.whatsappContact}</code>\n`
     : '';
 
+  const category = job.category || '';
+  const cityTag = `#وظائف_${job.city.replace(/[^a-zA-Z0-9\u0600-\u06FF]+/g, '_')}`;
+  const categoryTag = category.includes('مدارس')
+    ? '#وظائف_مدارس #وظائف_مدرسين'
+    : category.includes('بنوك')
+    ? '#وظائف_بنوك'
+    : category.includes('برمجة')
+    ? '#وظائف_تكنولوجيا'
+    : category.includes('هندسة')
+    ? '#وظائف_مهندسين #وظائف_مصانع'
+    : '';
+
   return (
     `📢 <b>فرصة عمل شاغرة جديدة في ${job.city}!</b> ✨\n\n` +
     `💼 <b>المسمى الوظيفي:</b> ${job.title}\n` +
@@ -45,7 +57,7 @@ export function formatJobTelegramMessage(job: IJobForBroadcast): string {
     contactText +
     `🔗 <b>رابط التفاصيل والتقديم المباشر:</b>\n` +
     `<a href="${jobUrl}">${jobUrl}</a>\n\n` +
-    `#وظائف_السويس #شغل #توظيف_السويس`
+    `${cityTag} ${categoryTag} #وظائف_مصر #شغل`.trim()
   );
 }
 

@@ -52,7 +52,7 @@ export default function HomePage() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedType, setSelectedType] = useState('all');
 
-  const botLink = getWhatsAppBotSubmitLink('201096986091');
+  const botLink = getWhatsAppBotSubmitLink();
 
   const fetchJobs = async (customKeyword?: string) => {
     setLoading(true);
@@ -175,49 +175,58 @@ export default function HomePage() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EEF5F1] dark:bg-[#1C2C23] text-[#2E5E44] dark:text-[#82C3A3] text-xs font-bold border border-[#CCE0D5] dark:border-[#2E4738] mb-6 shadow-xs">
-            <Leaf className="w-4 h-4 text-[#3A604D] dark:text-[#82C3A3]" />
-            <span>محرك بحث ذكي يربطك فوراً بشركات ومصانع السويس</span>
+            <Sparkles className="w-4 h-4 text-[#3A604D] dark:text-[#82C3A3]" />
+            <span>محرك التوظيف الشامل: مدارس خاصة ودولية • شركات ولينكد إن • مصانع المحافظات</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-stone-900 dark:text-[#E8EFEA] tracking-tight leading-tight md:leading-snug mb-5">
-            ابحث عن أي وظيفة أو شركة بالسويس <br className="hidden sm:inline" />
+            دليلك الأكبر لجميع وظائف مصر <br className="hidden sm:inline" />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#2D4A3B] via-[#3A604D] to-[#608B74] dark:from-[#82C3A3] dark:via-[#A9D7BF] dark:to-[#E4EBE7]">
-              بأسرع محرك بحث فوري وتواصل واتساب مباشر
+              فلترة ذكية بكل محافظة وتقديم مباشر للشركات
             </span>
           </h1>
 
           <p className="text-sm sm:text-base text-stone-600 dark:text-stone-300 max-w-2xl mx-auto mb-8 leading-relaxed font-normal">
-            تصفح كبرى صروح منطقة عتاقة، موانئ العين السخنة، قطاع البترول والصلب والمستشفيات. اكتب اسم أي شركة أو تخصص لتظهر لك النتائج لحظياً.
+            تصفح أحدث شواغر المدارس الدولية واللغات، كبرى الشركات والبنوك عبر LinkedIn، مصانع عتاقة والسخنة والعاشر من رمضان، وجروبات التوظيف الموثقة مع إيميل الـ HR المباشر.
           </p>
 
           {/* Smart Omni Search Bar */}
           <div className="max-w-3xl mx-auto mb-6">
             <OmniSearchBar
               onSearch={handleOmniSearch}
-              placeholder="اكتب اسم الشركة (السويس للصلب، موانئ دبي، سوميد) أو المسمى (مهندس، محاسب، فني)..."
+              placeholder="ابحث باسم المدرسة، الشركة (مثل: الشويفات، فودافون، السويس للصلب، CIB) أو التخصص (معلم لغات، مهندس، محاسب)..."
             />
           </div>
 
-          {/* Quick Suez District Tags */}
+          {/* Quick Hub Tags */}
           <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold max-w-3xl mx-auto mb-8">
-            <span className="text-stone-400 text-[11px] ml-1">المناطق الساخنة بالسويس:</span>
+            <span className="text-stone-400 text-[11px] ml-1">الوجهات الأكثر طلباً:</span>
             {[
-              { id: 'عتاقة', label: 'منطقة عتاقة الصناعية 🏗️' },
-              { id: 'السخنة', label: 'العين السخنة وموانئ دبي 🚢' },
-              { id: 'بور توفيق', label: 'بور توفيق وقناة السويس ⚓' },
-              { id: 'فيصل', label: 'حي فيصل ومجمع السويس الطبي 🏥' },
-              { id: 'الأربعين', label: 'حي الأربعين والأسواق 🛒' },
-            ].map((d) => (
+              { id: 'السويس', label: 'السويس والعين السخنة ⚓', isCity: true },
+              { id: 'القاهرة', label: 'القاهرة والتجمع والمعادي 🏙️', isCity: true },
+              { id: 'الجيزة', label: 'الجيزة و 6 أكتوبر والشيخ زايد 🏢', isCity: true },
+              { id: 'مدارس وتعليم وتدريس', label: 'مدارس خاصة ودولية ولغات 🎓', isCategory: true },
+              { id: 'الإسكندرية', label: 'الإسكندرية وبرج العرب 🌊', isCity: true },
+              { id: 'الشرقية', label: 'العاشر من رمضان والشرقية 🏭', isCity: true },
+              { id: 'عن بُعد / Remote', label: 'وظائف عن بُعد / Remote 💻', isCity: true },
+            ].map((t) => (
               <button
-                key={d.id}
-                onClick={() => handleDistrictClick(d.id)}
-                className={`px-3 py-1.5 rounded-xl border text-[11px] transition-all ${
-                  selectedDistrict === d.id
+                key={t.id}
+                onClick={() => {
+                  if (t.isCity) {
+                    setSelectedCity(selectedCity === t.id ? 'all' : t.id);
+                    setSelectedDistrict('all');
+                  } else if (t.isCategory) {
+                    setSelectedCategory(selectedCategory === t.id ? 'all' : t.id);
+                  }
+                }}
+                className={`px-3 py-1.5 rounded-xl border text-[11px] transition-all cursor-pointer ${
+                  (t.isCity && selectedCity === t.id) || (t.isCategory && selectedCategory === t.id)
                     ? 'bg-[#3A604D] text-white border-[#3A604D] shadow-xs'
                     : 'bg-white dark:bg-[#1A231E] border-stone-200 dark:border-[#2C3831] text-stone-600 dark:text-stone-300 hover:border-[#3A604D]'
                 }`}
               >
-                {d.label}
+                {t.label}
               </button>
             ))}
           </div>
@@ -226,17 +235,51 @@ export default function HomePage() {
           <div className="bg-white/80 dark:bg-[#1B231F]/80 backdrop-blur-md rounded-2xl p-4 border border-stone-200/90 dark:border-[#2C3831] max-w-4xl mx-auto text-start">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div>
-                <label className="block text-[11px] font-bold text-stone-500 mb-1">المدينة / المحافظة</label>
+                <label className="block text-[11px] font-bold text-stone-500 mb-1">المحافظة / المدينة</label>
                 <select
                   value={selectedCity}
                   onChange={(e) => setSelectedCity(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 dark:border-[#2C3831] bg-[#FAF8F5] dark:bg-[#131916] text-stone-800 dark:text-stone-200 font-medium focus:outline-none"
                 >
-                  <option value="all">كل المحافظات والمدن</option>
-                  <option value="السويس">السويس (مركز الإطلاق)</option>
-                  <option value="القاهرة">القاهرة</option>
-                  <option value="الإسكندرية">الإسكندرية</option>
-                  <option value="عن بُعد / Remote">عن بُعد / Remote</option>
+                  <option value="all">🌍 كل محافظات مصر</option>
+                  <optgroup label="مدن القناة وسيناء والبحر الأحمر">
+                    <option value="السويس">السويس (المركز ومصانع عتاقة والسخنة)</option>
+                    <option value="الإسماعيلية">الإسماعيلية</option>
+                    <option value="بورسعيد">بورسعيد</option>
+                    <option value="البحر الأحمر">البحر الأحمر (الغردقة والجونة)</option>
+                    <option value="جنوب سيناء">جنوب سيناء (شرم الشيخ ودهب)</option>
+                  </optgroup>
+                  <optgroup label="القاهرة الكبرى">
+                    <option value="القاهرة">القاهرة (التجمع، مدينة نصر، المعادي)</option>
+                    <option value="الجيزة">الجيزة (6 أكتوبر، الشيخ زايد، الدقي)</option>
+                    <option value="القليوبية">القليوبية (العبور، شبرا الخيمة)</option>
+                  </optgroup>
+                  <optgroup label="الإسكندرية والساحل">
+                    <option value="الإسكندرية">الإسكندرية وبرج العرب</option>
+                    <option value="مطروح">مطروح والساحل الشمالي</option>
+                  </optgroup>
+                  <optgroup label="الدلتا والمدن الصناعية">
+                    <option value="الشرقية">الشرقية (العاشر من رمضان، الزقازيق)</option>
+                    <option value="الدقهلية">الدقهلية (المنصورة)</option>
+                    <option value="الغربية">الغربية (طنطا والمحلة الكبرى)</option>
+                    <option value="المنوفية">المنوفية (مدينة السادات)</option>
+                    <option value="البحيرة">البحيرة</option>
+                    <option value="دمياط">دمياط</option>
+                    <option value="كفر الشيخ">كفر الشيخ</option>
+                  </optgroup>
+                  <optgroup label="محافظات الصعيد">
+                    <option value="أسيوط">أسيوط</option>
+                    <option value="سوهاج">سوهاج</option>
+                    <option value="المنيا">المنيا</option>
+                    <option value="بني سويف">بني سويف</option>
+                    <option value="الفيوم">الفيوم</option>
+                    <option value="قنا">قنا</option>
+                    <option value="الأقصر">الأقصر</option>
+                    <option value="أسوان">أسوان</option>
+                  </optgroup>
+                  <optgroup label="العمل أونلاين">
+                    <option value="عن بُعد / Remote">💻 عن بُعد / Remote (من المنزل)</option>
+                  </optgroup>
                 </select>
               </div>
 
@@ -248,15 +291,20 @@ export default function HomePage() {
                   className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 dark:border-[#2C3831] bg-[#FAF8F5] dark:bg-[#131916] text-stone-800 dark:text-stone-200 font-medium focus:outline-none"
                 >
                   <option value="all">كل المجالات والتخصصات</option>
-                  <option value="هندسة وصناعات ثقيلة">هندسة وصناعات ثقيلة</option>
-                  <option value="موانئ ولوجستيات ونقل بحري">موانئ ولوجستيات ونقل بحري</option>
-                  <option value="بترول وطاقة وتخزين نفط">بترول وطاقة وتخزين نفط</option>
-                  <option value="بتروكيماويات وأسمدة">بتروكيماويات وأسمدة</option>
-                  <option value="محاسبة ومالية">محاسبة ومالية</option>
-                  <option value="رعاية صحية ومستشفيات">رعاية صحية ومستشفيات</option>
-                  <option value="سياحة وفنادق وضيافة">سياحة وفنادق وضيافة</option>
-                  <option value="مبيعات وتسويق">مبيعات وتسويق</option>
-                  <option value="برمجة وتكنولوجيا المعلومات">برمجة وتكنولوجيا المعلومات</option>
+                  <option value="مدارس وتعليم وتدريس">🎓 مدارس وتعليم وتدريس (خاص ودولي ولغات)</option>
+                  <option value="برمجة وتكنولوجيا المعلومات">💻 برمجة وتكنولوجيا المعلومات (LinkedIn & Tech)</option>
+                  <option value="بنوك وقطاع مصرفي واستثمار">🏦 بنوك ومصارف ومؤسسات مالية</option>
+                  <option value="هندسة وصناعات ثقيلة">⚙️ هندسة وصناعات ثقيلة ومصانع</option>
+                  <option value="موانئ ولوجستيات ونقل بحري">🚢 موانئ ولوجستيات ونقل وشحن</option>
+                  <option value="بترول وطاقة وتخزين نفط">⛽ بترول وطاقة وبتروكيماويات</option>
+                  <option value="محاسبة ومالية">📊 محاسبة ومالية ومراجعة</option>
+                  <option value="رعاية صحية ومستشفيات">🏥 رعاية صحية ومستشفيات وصيدلة</option>
+                  <option value="سياحة وفنادق وضيافة">🏨 سياحة وفنادق ومنتجعات ومطاعم</option>
+                  <option value="مبيعات وتسويق">📢 مبيعات وتسويق وتجارة إلكترونية</option>
+                  <option value="خدمة عملاء وكول سنتر">🎧 خدمة عملاء وكول سنتر (عربي ولغات)</option>
+                  <option value="إدارة وسكرتارية وموارد بشرية">💼 إدارة وسكرتارية وموارد بشرية (HR)</option>
+                  <option value="أمن وحراسة وسلامة">🛡️ أمن وحراسة وسلامة وصحة مهنية</option>
+                  <option value="حرف ومهن وصيانة">🔧 حرف ومهن وصيانة وفنيين</option>
                 </select>
               </div>
 

@@ -33,6 +33,22 @@ export function formatJobFacebookPost(job: IJobForBroadcast): string {
     ? `📱 واتساب جهة العمل: ${job.whatsappContact}\n`
     : '';
 
+  const category = job.category || '';
+  const cityTag = `#وظائف_${job.city.replace(/[^a-zA-Z0-9\u0600-\u06FF]+/g, '_')}`;
+  const categoryTag = category.includes('مدارس')
+    ? '#وظائف_مدارس #وظائف_مدرسين #وظائف_تعليم'
+    : category.includes('بنوك')
+    ? '#وظائف_بنوك #وظائف_محاسبة'
+    : category.includes('برمجة')
+    ? '#وظائف_تكنولوجيا #وظائف_برمجة'
+    : category.includes('هندسة')
+    ? '#وظائف_هندسة #وظائف_مصانع'
+    : category.includes('صحي')
+    ? '#وظائف_طب_وتمريض'
+    : '';
+
+  const siteLabel = job.city === 'السويس' ? 'موقع وظائف السويس' : 'منصة شغل للتوظيف';
+
   return (
     `📢 فرصة عمل شاغرة جديدة في ${job.city}! 🌟\n\n` +
     `💼 المسمى الوظيفي: ${job.title}\n` +
@@ -43,9 +59,9 @@ export function formatJobFacebookPost(job: IJobForBroadcast): string {
     `📋 الشروط والمتطلبات:\n` +
     `${requirementsText}\n\n` +
     contactText +
-    `📲 للتقديم ومعرفة كافة الشروط والتفاصيل عبر موقع وظائف السويس:\n` +
+    `📲 للتقديم ومعرفة كافة الشروط والتفاصيل عبر ${siteLabel}:\n` +
     `👉 ${jobUrl}\n\n` +
-    `#وظائف_السويس #شغل #وظائف_مصر #العين_السخنة #توظيف`
+    `${cityTag} ${categoryTag} #وظائف_مصر #شغل #توظيف`.trim()
   );
 }
 
