@@ -438,6 +438,16 @@ const SUEZ_VACANCY_FEED = [
 export async function runJobSyncPipeline(slot: 'morning_9am' | 'evening_5pm' | 'manual' = 'manual'): Promise<ISyncResult> {
   await dbConnect();
 
+  // Auto-archive stale jobs older than 30 days before adding fresh listings
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const archived = await Job.updateMany(
+    { status: 'active', createdAt: { $lt: thirtyDaysAgo } },
+    { $set: { status: 'closed' } }
+  );
+  if (archived.modifiedCount > 0) {
+    console.log(`[JobSyncEngine] 🧹 Auto-archived ${archived.modifiedCount} expired jobs (>30 days old).`);
+  }
+
   console.log(`[JobSyncEngine] 🚀 Starting automated job sync pipeline for slot: ${slot}`);
 
   const result: ISyncResult = {

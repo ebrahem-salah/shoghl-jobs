@@ -10,15 +10,18 @@ export async function GET(req: NextRequest) {
   try {
     await dbConnect();
 
-    // Sync jobs cleanly
-    for (const j of INITIAL_JOBS) {
-      const existing = await Job.findOne({ $or: [{ slug: j.slug }, { code: j.code }] });
-      if (existing) {
-        await Job.updateOne({ _id: existing._id }, { $set: j });
-      } else {
-        await Job.create(j);
-      }
+    // Seed initial jobs only if the collection is empty
+    const totalCount = await Job.countDocuments();
+    if (totalCount === 0) {
+      await Job.insertMany(INITIAL_JOBS);
     }
+
+    // Auto-archive expired jobs older than 30 days to keep listings fresh
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    await Job.updateMany(
+      { status: 'active', createdAt: { $lt: thirtyDaysAgo } },
+      { $set: { status: 'closed' } }
+    );
 
     const { searchParams } = new URL(req.url);
     const keyword = searchParams.get('keyword');

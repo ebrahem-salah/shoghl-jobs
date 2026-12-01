@@ -20,8 +20,15 @@ import {
   Copy,
   Check,
   ExternalLink,
+  Clock,
 } from 'lucide-react';
-import { IJob, getWhatsAppJobApplyLink, getEmailJobApplyLink } from '@/lib/jobHelpers';
+import {
+  IJob,
+  getWhatsAppJobApplyLink,
+  getEmailJobApplyLink,
+  formatJobTimeAgo,
+  formatJobDateAr,
+} from '@/lib/jobHelpers';
 
 export default function JobDetailsPage() {
   const params = useParams();
@@ -258,6 +265,25 @@ export default function JobDetailsPage() {
                 <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EEF5F1] dark:bg-[#1A2820] text-[#2E5E44] dark:text-[#82C3A3] font-bold border border-[#CCE0D5] dark:border-[#2E4738]">
                   {job.category}
                 </span>
+                {job.createdAt && (() => {
+                  const age = formatJobTimeAgo(job.createdAt);
+                  const dateAr = formatJobDateAr(job.createdAt);
+                  return (
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold border ${
+                        age.isFresh
+                          ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
+                          : 'bg-[#F5F2EB] dark:bg-[#222B26] text-stone-600 dark:text-stone-300 border-stone-200 dark:border-[#2C3831]'
+                      }`}
+                    >
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>
+                        {age.label}
+                        {dateAr ? ` (${dateAr})` : ''}
+                      </span>
+                    </span>
+                  );
+                })()}
                 {job.urgent && (
                   <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FDF2F0] dark:bg-[#2C1917] text-[#B34535] dark:text-[#E89284] font-bold border border-[#F2D1CB] dark:border-[#4A2521]">
                     <Zap className="w-3.5 h-3.5" />

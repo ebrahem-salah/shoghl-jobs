@@ -12,8 +12,15 @@ import {
   Bot,
   Zap,
   Mail,
+  Clock,
 } from 'lucide-react';
-import { IJob, getWhatsAppJobApplyLink, getEmailJobApplyLink } from '@/lib/jobHelpers';
+import {
+  IJob,
+  getWhatsAppJobApplyLink,
+  getEmailJobApplyLink,
+  formatJobTimeAgo,
+  formatJobDateAr,
+} from '@/lib/jobHelpers';
 
 interface JobCardProps {
   job: IJob;
@@ -70,8 +77,25 @@ export default function JobCard({ job }: JobCardProps) {
                   {job.company}
                 </span>
               )}
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-[11px] font-mono text-stone-400">#{job.code}</span>
+                {job.createdAt && (() => {
+                  const age = formatJobTimeAgo(job.createdAt);
+                  const dateAr = formatJobDateAr(job.createdAt);
+                  return (
+                    <span
+                      title={dateAr ? `تاريخ النشر: ${dateAr}` : undefined}
+                      className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                        age.isFresh
+                          ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/60'
+                          : 'text-stone-500 dark:text-stone-400 bg-stone-100 dark:bg-[#222B26] border-stone-200 dark:border-[#2C3831]'
+                      }`}
+                    >
+                      <Clock className="w-2.5 h-2.5" />
+                      {age.label}
+                    </span>
+                  );
+                })()}
                 {job.source === 'whatsapp_bot' && (
                   <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#2E7D59] dark:text-[#82C3A3] bg-[#EEF5F1] dark:bg-[#1C2C23] px-2 py-0.5 rounded-full border border-[#CCE0D5] dark:border-[#2E4738]">
                     <Bot className="w-3 h-3" />
