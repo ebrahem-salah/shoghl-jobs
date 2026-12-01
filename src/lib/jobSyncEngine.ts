@@ -532,35 +532,41 @@ export async function runJobSyncPipeline(slot: 'morning_9am' | 'evening_5pm' | '
 
       console.log(`[JobSyncEngine] 📝 Created new job #${createdJob.code}: ${createdJob.title}`);
 
-      // 5. Automated Multi-channel Broadcast
-      // Broadcast to Telegram
-      try {
-        const tgRes = await broadcastJobToTelegram(createdJob);
-        if (tgRes.success) console.log(`[JobSyncEngine] ✅ Broadcasted #${createdJob.code} to Telegram`);
-      } catch (err: any) {
-        console.error(`[JobSyncEngine] ⚠️ Telegram error on #${createdJob.code}:`, err.message);
-      }
-
-      // Broadcast to Facebook Page
-      try {
-        const fbRes = await broadcastJobToFacebook(createdJob);
-        if (fbRes.success) {
-          result.broadcastsSucceeded++;
-          console.log(`[JobSyncEngine] ✅ Broadcasted #${createdJob.code} to Facebook`);
+      // 5. Automated Multi-channel Broadcast (Smart Drip Protection)
+      // Limits individual social posts to max 3 per sync cycle to protect reach and prevent spam penalties
+      const MAX_SINGLE_BROADCASTS_PER_RUN = 3;
+      if (result.broadcastsSucceeded < MAX_SINGLE_BROADCASTS_PER_RUN) {
+        // Broadcast to Telegram
+        try {
+          const tgRes = await broadcastJobToTelegram(createdJob);
+          if (tgRes.success) console.log(`[JobSyncEngine] ✅ Broadcasted #${createdJob.code} to Telegram`);
+        } catch (err: any) {
+          console.error(`[JobSyncEngine] ⚠️ Telegram error on #${createdJob.code}:`, err.message);
         }
-      } catch (err: any) {
-        console.error(`[JobSyncEngine] ⚠️ Facebook error on #${createdJob.code}:`, err.message);
-      }
 
-      // Broadcast to WhatsApp Group
-      try {
-        await broadcastJobToWhatsAppGroup(createdJob);
-      } catch (err: any) {
-        // WhatsApp group broadcast is best-effort
-      }
+        // Broadcast to Facebook Page
+        try {
+          const fbRes = await broadcastJobToFacebook(createdJob);
+          if (fbRes.success) {
+            result.broadcastsSucceeded++;
+            console.log(`[JobSyncEngine] ✅ Broadcasted #${createdJob.code} to Facebook`);
+          }
+        } catch (err: any) {
+          console.error(`[JobSyncEngine] ⚠️ Facebook error on #${createdJob.code}:`, err.message);
+        }
 
-      // Safe delay between job broadcasts to protect accounts
-      await sleep(3500);
+        // Broadcast to WhatsApp Group
+        try {
+          await broadcastJobToWhatsAppGroup(createdJob);
+        } catch (err: any) {
+          // WhatsApp group broadcast is best-effort
+        }
+
+        // Safe delay between job broadcasts to protect accounts from rate limits
+        await sleep(5000);
+      } else {
+        console.log(`[JobSyncEngine] ℹ️ Job #${createdJob.code} added to website database (Social broadcast batched for Daily Digest)`);
+      }
 
     } catch (err: any) {
       console.error('[JobSyncEngine Item Error]:', err.message);
