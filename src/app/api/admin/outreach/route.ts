@@ -90,6 +90,83 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    // 1.5 Personalized Batch Outreach (addresses every company by its own name)
+    if (action === 'invite_batch') {
+      const { scope = 'suez', customList = [] } = body;
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+      let targets: Array<{ companyName: string; email: string }> = [];
+
+      if (scope === 'custom_list' && Array.isArray(customList)) {
+        targets = customList
+          .map((item: any) => ({
+            companyName: String(item.companyName || '').trim(),
+            email: String(item.email || '').trim().toLowerCase(),
+          }))
+          .filter((item) => item.companyName && emailRegex.test(item.email));
+      } else {
+        const filter: any = { email: { $exists: true, $ne: '' } };
+        if (scope === 'suez') {
+          filter.city = 'السويس';
+        }
+        const companies = await Company.find(filter).select('name email').lean();
+        targets = companies
+          .map((c: any) => ({
+            companyName: String(c.name || '').trim(),
+            email: String(c.email || '').trim().toLowerCase(),
+          }))
+          .filter((item) => item.companyName && emailRegex.test(item.email));
+      }
+
+      // Deduplicate by email
+      const seen = new Set<string>();
+      const uniqueTargets = targets.filter((t) => {
+        if (seen.has(t.email)) return false;
+        seen.add(t.email);
+        return true;
+      }).slice(0, 40); // Safe cap per batch to prevent timeouts & protect Zoho reputation
+
+      if (uniqueTargets.length === 0) {
+        return NextResponse.json(
+          { success: false, message: 'لم يتم العثور على شركات ببريد إلكتروني صالح ضمن النطاق المحدد.' },
+          { status: 400 }
+        );
+      }
+
+      const results: Array<{ companyName: string; email: string; success: boolean; error?: string }> = [];
+      let sentCount = 0;
+      let failedCount = 0;
+
+      for (let i = 0; i < uniqueTargets.length; i++) {
+        const target = uniqueTargets[i];
+        const res = await sendCompanyOutreachEmail(target.email, target.companyName);
+        if (res.success) {
+          sentCount++;
+          results.push({ companyName: target.companyName, email: target.email, success: true });
+        } else {
+          failedCount++;
+          results.push({
+            companyName: target.companyName,
+            email: target.email,
+            success: false,
+            error: res.error,
+          });
+        }
+        // Safe delay between emails (1.2s) to keep Zoho sender reputation clean
+        if (i < uniqueTargets.length - 1) {
+          await new Promise((resolve) => setTimeout(resolve, 1200));
+        }
+      }
+
+      return NextResponse.json({
+        success: sentCount > 0,
+        message: `اكتملت الحملة المخصصة: تم إرسال ${sentCount} رسالة بنجاح (مخاطبة كل شركة باسمها)${failedCount > 0 ? `، وفشل ${failedCount}` : ''}.`,
+        sentCount,
+        failedCount,
+        results,
+      });
+    }
+
     // 2. Approve and publish a pending employer job
     if (action === 'approve_job') {
       const { jobId, broadcast = true } = body;

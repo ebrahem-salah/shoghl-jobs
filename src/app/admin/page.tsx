@@ -71,6 +71,9 @@ export default function AdminPage() {
   const [outreachLoading, setOutreachLoading] = useState(false);
   const [customInvite, setCustomInvite] = useState({ companyName: '', email: '' });
   const [invitedEmails, setInvitedEmails] = useState<Record<string, boolean>>({});
+  const [batchListText, setBatchListText] = useState('');
+  const [batchResults, setBatchResults] = useState<any[]>([]);
+  const [batchSending, setBatchSending] = useState(false);
 
   // Stats & Users State
   const [stats, setStats] = useState<AdminStats | null>(null);
@@ -192,6 +195,70 @@ export default function AdminPage() {
       setMessage({ text: 'خطأ في الاتصال بالخادم.', type: 'error' });
     } finally {
       setActionLoading(null);
+    }
+  };
+
+  // Personalized Batch Outreach Campaign (addresses every company by its own name)
+  const handleBatchInvite = async (scope: 'suez' | 'all' | 'custom_list') => {
+    setMessage(null);
+    setBatchResults([]);
+
+    let customList: Array<{ companyName: string; email: string }> = [];
+    if (scope === 'custom_list') {
+      customList = batchListText
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          // Support comma, semicolon, tab, or pipe separators: "Company Name, email@domain.com"
+          const parts = line.split(/[,;\t|]+/).map((p) => p.trim());
+          if (parts.length >= 2) {
+            return { companyName: parts[0], email: parts[parts.length - 1] };
+          }
+          // Fallback: if single email only, extract domain name cleanly
+          const emailMatch = line.match(/[^\s@]+@[^\s@]+\.[^\s@]+/);
+          if (emailMatch) {
+            const email = emailMatch[0];
+            const namePart = line.replace(email, '').trim() || email.split('@')[1]?.split('.')[0] || 'شركتكم الموقرة';
+            return { companyName: namePart, email };
+          }
+          return { companyName: '', email: '' };
+        })
+        .filter((x) => x.companyName && x.email);
+
+      if (customList.length === 0) {
+        setMessage({
+          text: 'يرجى إدخال قائمة الشركات بصيغة: اسم الشركة, الإيميل (سطر لكل شركة).',
+          type: 'error',
+        });
+        return;
+      }
+    }
+
+    setBatchSending(true);
+    try {
+      const res = await fetch('/api/admin/outreach', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'invite_batch', scope, customList }),
+      });
+      const data = await res.json();
+      if (data.results) {
+        setBatchResults(data.results);
+        const sentMap: Record<string, boolean> = {};
+        data.results.forEach((r: any) => {
+          if (r.success) sentMap[r.email] = true;
+        });
+        setInvitedEmails((prev) => ({ ...prev, ...sentMap }));
+      }
+      setMessage({
+        text: data.message || 'تم تنفيذ الحملة المخصصة.',
+        type: data.success ? 'success' : 'error',
+      });
+    } catch (e) {
+      setMessage({ text: 'حدث خطأ أثناء تنفيذ الحملة الجماعية.', type: 'error' });
+    } finally {
+      setBatchSending(false);
     }
   };
 
@@ -1290,6 +1357,93 @@ export default function AdminPage() {
                   <span>{actionLoading === 'invite-custom' ? 'جاري الإرسال...' : 'إرسال دعوة النشر المجاني'}</span>
                 </button>
               </form>
+            </div>
+
+            {/* Section 2.5: Personalized Batch Outreach Campaign */}
+            <div className="bg-gradient-to-br from-emerald-50/80 to-white dark:from-emerald-950/30 dark:to-slate-900 p-6 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 shadow-xs space-y-5">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-emerald-200/60 dark:border-emerald-800/40 pb-4">
+                <div>
+                  <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                    <Send className="w-5 h-5 text-emerald-600" />
+                    <span>حملة مراسلة جماعية مخصصة (مخاطبة كل شركة باسمها)</span>
+                  </h2>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                    يرسل النظام لكل شركة بريداً إلكترونياً مستقلاً باسمها في العنوان والمحتوى (مع فاصل زمني آمن لحماية بريد Zoho من الحظر).
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={batchSending}
+                    onClick={() => handleBatchInvite('suez')}
+                    className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    {batchSending ? 'جاري الإرسال...' : '⚓ إرسال لكل شركات السويس'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={batchSending}
+                    onClick={() => handleBatchInvite('all')}
+                    className="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 text-white dark:text-slate-900 text-xs font-black shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    {batchSending ? 'جاري الإرسال...' : '🇪🇬 إرسال لكل شركات الدليل بمصر'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Paste Custom List */}
+              <div className="space-y-3">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
+                  أو الصق قائمة شركات جديدة (كل شركة في سطر بصيغة: <span className="font-mono text-emerald-700 dark:text-emerald-400">اسم الشركة, الإيميل</span>):
+                </label>
+                <textarea
+                  rows={4}
+                  value={batchListText}
+                  onChange={(e) => setBatchListText(e.target.value)}
+                  placeholder={"مدارس النيل الدولية, hr@nile-schools.edu.eg\nشركة السويدي إلكتريك, recruitment@elsewedy.com\nبنك CIB مصر, careers@cibeg.com"}
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[11px] text-slate-500">
+                    * الحد الآمن: حتى 40 شركة في الحملة الواحدة، بفاصل 1.2 ثانية بين كل رسالة.
+                  </span>
+                  <button
+                    type="button"
+                    disabled={batchSending || !batchListText.trim()}
+                    onClick={() => handleBatchInvite('custom_list')}
+                    className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    {batchSending ? 'جاري إرسال الحملة...' : '🚀 بدء الإرسال المخصص للقائمة'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Live Campaign Results */}
+              {batchResults.length > 0 && (
+                <div className="pt-4 border-t border-emerald-200/60 dark:border-emerald-800/40">
+                  <h3 className="text-xs font-black text-slate-800 dark:text-slate-200 mb-2">
+                    تقرير الحملة ({batchResults.filter((r) => r.success).length} نجح / {batchResults.filter((r) => !r.success).length} فشل):
+                  </h3>
+                  <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
+                    {batchResults.map((r, idx) => (
+                      <div
+                        key={idx}
+                        className={`px-3 py-2 rounded-xl text-xs flex items-center justify-between gap-2 ${
+                          r.success
+                            ? 'bg-emerald-100/70 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200'
+                            : 'bg-rose-100/70 dark:bg-rose-950/50 text-rose-900 dark:text-rose-200'
+                        }`}
+                      >
+                        <span className="font-bold truncate">
+                          {r.success ? '✅' : '❌'} {r.companyName} ({r.email})
+                        </span>
+                        {r.error && <span className="text-[10px] opacity-80 shrink-0">{r.error}</span>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Section 3: Directory Companies Outreach List */}
