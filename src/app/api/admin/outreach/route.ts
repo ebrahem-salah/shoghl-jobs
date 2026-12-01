@@ -20,10 +20,13 @@ export async function GET() {
 
     await dbConnect();
 
-    // Ensure companies seed is present
-    const count = await Company.countDocuments();
-    if (count === 0) {
-      await Company.insertMany(INITIAL_COMPANIES);
+    // Ensure all latest companies from seedCompanies are synced/upserted in DB
+    for (const comp of INITIAL_COMPANIES) {
+      await Company.updateOne(
+        { slug: comp.slug },
+        { $set: comp },
+        { upsert: true }
+      );
     }
 
     const [companies, pendingJobs] = await Promise.all([
