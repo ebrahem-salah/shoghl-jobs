@@ -1,15 +1,15 @@
 import nodemailer from 'nodemailer';
 
-const host = process.env.SMTP_HOST || 'smtp.gmail.com';
+const host = process.env.SMTP_HOST || 'smtppro.zoho.com';
 const port = Number(process.env.SMTP_PORT) || 465;
 const user = process.env.SMTP_USER || '';
 const pass = process.env.SMTP_PASS || '';
-const fromName = process.env.EMAIL_FROM_NAME || 'منصتي الذكية';
-const fromAddress = process.env.EMAIL_FROM_ADDRESS || user || 'noreply@mysaas.com';
+const fromName = process.env.EMAIL_FROM_NAME || 'منصة شُغل للتوظيف';
+const fromAddress = process.env.EMAIL_FROM_ADDRESS || user || 'jobs@ebnywep.com';
 
 function getTransporter() {
-  if (!user || !pass) {
-    console.warn('⚠️ SMTP_USER or SMTP_PASS not set in .env. Falling back to test logger.');
+  if (!user || !pass || pass === 'PUT_ZOHO_APP_PASSWORD_HERE') {
+    console.warn('⚠️ SMTP_USER or SMTP_PASS not configured in .env. Falling back to test logger.');
     return null;
   }
 
