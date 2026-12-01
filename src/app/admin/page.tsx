@@ -28,7 +28,11 @@ import {
   Clock,
   Radio,
   Sparkles,
-  Send
+  Send,
+  Building2,
+  Mail,
+  ExternalLink,
+  Gift
 } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
 import LanguageToggle from '@/components/LanguageToggle';
@@ -57,9 +61,16 @@ export default function AdminPage() {
   const router = useRouter();
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'users' | 'settings' | 'orders' | 'cron'>('users');
+  const [activeTab, setActiveTab] = useState<'users' | 'settings' | 'orders' | 'cron' | 'outreach'>('users');
   const [cronLoading, setCronLoading] = useState(false);
   const [cronResult, setCronResult] = useState<any>(null);
+
+  // B2B Company Outreach & Pending Jobs State
+  const [companiesList, setCompaniesList] = useState<any[]>([]);
+  const [pendingJobsList, setPendingJobsList] = useState<any[]>([]);
+  const [outreachLoading, setOutreachLoading] = useState(false);
+  const [customInvite, setCustomInvite] = useState({ companyName: '', email: '' });
+  const [invitedEmails, setInvitedEmails] = useState<Record<string, boolean>>({});
 
   // Stats & Users State
   const [stats, setStats] = useState<AdminStats | null>(null);
@@ -113,6 +124,123 @@ export default function AdminPage() {
     }
   };
 
+  // Load B2B Outreach Companies & Pending Jobs
+  const loadOutreachData = async () => {
+    setOutreachLoading(true);
+    try {
+      const res = await fetch('/api/admin/outreach');
+      const data = await res.json();
+      if (data.success) {
+        setCompaniesList(data.companies || []);
+        setPendingJobsList(data.pendingJobs || []);
+      }
+    } catch (e) {
+      console.error('Failed to load outreach data', e);
+    } finally {
+      setOutreachLoading(false);
+    }
+  };
+
+  // Invite a directory company via official free email
+  const handleInviteCompany = async (companyId: string, companyName: string, email: string) => {
+    setActionLoading(`invite-${companyId}`);
+    setMessage(null);
+    try {
+      const res = await fetch('/api/admin/outreach', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'invite_company', companyName, email }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setInvitedEmails((prev) => ({ ...prev, [email]: true }));
+        setMessage({ text: data.message, type: 'success' });
+      } else {
+        setMessage({ text: data.message || 'فشل إرسال الدعوة.', type: 'error' });
+      }
+    } catch (e) {
+      setMessage({ text: 'خطأ في الاتصال بالخادم.', type: 'error' });
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  // Invite any custom company email
+  const handleInviteCustom = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customInvite.companyName || !customInvite.email) return;
+    setActionLoading('invite-custom');
+    setMessage(null);
+    try {
+      const res = await fetch('/api/admin/outreach', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'invite_custom',
+          companyName: customInvite.companyName,
+          email: customInvite.email,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setMessage({ text: data.message, type: 'success' });
+        setCustomInvite({ companyName: '', email: '' });
+      } else {
+        setMessage({ text: data.message || 'فشل إرسال الدعوة.', type: 'error' });
+      }
+    } catch (e) {
+      setMessage({ text: 'خطأ في الاتصال بالخادم.', type: 'error' });
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  // Approve or Reject Pending Employer Job
+  const handleReviewJob = async (jobId: string, decision: 'approve_job' | 'reject_job') => {
+    setActionLoading(`review-${jobId}`);
+    setMessage(null);
+    try {
+      const res = await fetch('/api/admin/outreach', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: decision, jobId, broadcast: true }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setMessage({ text: data.message, type: 'success' });
+        loadOutreachData();
+      } else {
+        setMessage({ text: data.message || 'فشلت العملية.', type: 'error' });
+      }
+    } catch (e) {
+      setMessage({ text: 'خطأ في الاتصال بالخادم.', type: 'error' });
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  // Build 1-click free WhatsApp invitation link for any company phone
+  const getWhatsAppInviteLink = (phoneOrWhatsapp: string, companyName: string) => {
+    let cleaned = (phoneOrWhatsapp || '').replace(/\D/g, '');
+    if (cleaned.startsWith('01') && cleaned.length === 11) {
+      cleaned = `2${cleaned}`;
+    } else if (cleaned.startsWith('0') && cleaned.length >= 9) {
+      cleaned = `2${cleaned}`;
+    }
+    const text =
+      `السلام عليكم ورحمة الله وبركاته، السادة فريق الموارد البشرية في (${companyName}) 🌸\n\n` +
+      `معكم إدارة *منصة شُغل للتوظيف*.\n` +
+      `يسعدنا دعوتكم للإعلان عن كافة شواغركم الوظيفية عبر منصتنا *مجاناً بالكامل 100%* بدون أي رسوم أو عمولات.\n\n` +
+      `✨ *مميزات النشر المجاني لكم:*\n` +
+      `• ظهور الوظائف في محرك البحث Google Jobs.\n` +
+      `• بث مباشر عبر صفحتنا على فيسبوك وقناة تليجرام المتخصصة.\n` +
+      `• استلام السير الذاتية (CV) مباشرة على إيميلكم أو رقمكم بدون وسطاء.\n\n` +
+      `🔗 *لإضافة وظيفتكم مجاناً في دقيقتين:*\n` +
+      `https://jobs.ebnywep.com/employers\n\n` +
+      `أو يمكنكم إرسال تفاصيل الوظيفة هنا ليتولى فريقنا نشرها لكم فوراً بالمجان. نسعد بشراكتكم!`;
+    return `https://wa.me/${cleaned}?text=${encodeURIComponent(text)}`;
+  };
+
   // 1. Verify Admin Session
   useEffect(() => {
     fetch('/api/auth/me')
@@ -124,6 +252,7 @@ export default function AdminPage() {
           setCurrentUser(data.user);
           loadDashboardData();
           loadSiteSettings();
+          loadOutreachData();
         }
       })
       .catch(() => router.push('/login'))
@@ -397,7 +526,7 @@ export default function AdminPage() {
 
           <button
             onClick={() => setActiveTab('cron')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer shrink-0 ${
               activeTab === 'cron'
                 ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
                 : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
@@ -405,6 +534,26 @@ export default function AdminPage() {
           >
             <Clock className="w-4 h-4 text-emerald-500" />
             <span>مجدول السحب الآلي (9 ص و 5 م)</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setActiveTab('outreach');
+              loadOutreachData();
+            }}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer shrink-0 ${
+              activeTab === 'outreach'
+                ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
+                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
+            }`}
+          >
+            <Building2 className="w-4 h-4 text-amber-500" />
+            <span>دعوة الشركات والمراجعة (مجاناً)</span>
+            {pendingJobsList.length > 0 && (
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white">
+                {pendingJobsList.length}
+              </span>
+            )}
           </button>
         </div>
 
@@ -1030,6 +1179,198 @@ export default function AdminPage() {
                 )}
               </div>
             )}
+          </div>
+        )}
+
+        {/* TAB 5: B2B COMPANY OUTREACH & PENDING EMPLOYER JOBS */}
+        {activeTab === 'outreach' && (
+          <div className="space-y-6">
+            {/* Section 1: Pending Jobs Submitted by Companies/Schools */}
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100 dark:border-slate-800">
+                <div>
+                  <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-amber-500" />
+                    <span>وظائف الشركات بانتظار المراجعة والنشر ({pendingJobsList.length})</span>
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    الوظائف المرسلة مجاناً من الشركات عبر صفحة <Link href="/employers" className="text-emerald-600 underline font-bold">/employers</Link>. بمجرد الموافقة يتم نشرها وبثها فوراً لفيسبوك وتليجرام.
+                  </p>
+                </div>
+                <button
+                  onClick={loadOutreachData}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer self-start"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${outreachLoading ? 'animate-spin' : ''}`} />
+                  <span>تحديث القائمة</span>
+                </button>
+              </div>
+
+              {pendingJobsList.length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-400 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700">
+                  لا توجد وظائف جديدة مرسلة بانتظار المراجعة حالياً.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {pendingJobsList.map((pj: any) => (
+                    <div
+                      key={pj._id}
+                      className="p-4 rounded-2xl bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/50 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200">
+                            #{pj.code}
+                          </span>
+                          <h3 className="text-sm font-black text-slate-900 dark:text-white">{pj.title}</h3>
+                        </div>
+                        <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                          {pj.company} • {pj.city} {pj.district ? `(${pj.district})` : ''} • {pj.category}
+                        </p>
+                        <p className="text-xs text-slate-500 line-clamp-2">{pj.description}</p>
+                        <div className="text-[11px] text-slate-500 flex items-center gap-3 pt-1">
+                          {pj.emailContact && <span>📧 {pj.emailContact}</span>}
+                          {pj.whatsappContact && <span>📱 {pj.whatsappContact}</span>}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          onClick={() => handleReviewJob(pj._id, 'approve_job')}
+                          disabled={actionLoading === `review-${pj._id}`}
+                          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                        >
+                          ✅ موافقة ونشر + بث
+                        </button>
+                        <button
+                          onClick={() => handleReviewJob(pj._id, 'reject_job')}
+                          disabled={actionLoading === `review-${pj._id}`}
+                          className="px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold transition-all cursor-pointer disabled:opacity-50"
+                        >
+                          رفض
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Section 2: Quick Invite Custom Company Email */}
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div className="flex items-center gap-2 mb-4">
+                <Gift className="w-5 h-5 text-emerald-600" />
+                <h2 className="text-base font-black text-slate-900 dark:text-white">
+                  دعوة سريعة لأي شركة أو مدرسة جديدة (بريد إلكتروني)
+                </h2>
+              </div>
+              <form onSubmit={handleInviteCustom} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <input
+                  type="text"
+                  required
+                  value={customInvite.companyName}
+                  onChange={(e) => setCustomInvite({ ...customInvite, companyName: e.target.value })}
+                  placeholder="اسم الشركة أو المدرسة..."
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium"
+                />
+                <input
+                  type="email"
+                  required
+                  value={customInvite.email}
+                  onChange={(e) => setCustomInvite({ ...customInvite, email: e.target.value })}
+                  placeholder="بريد الـ HR أو التوظيف..."
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium"
+                />
+                <button
+                  type="submit"
+                  disabled={actionLoading === 'invite-custom'}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  <Mail className="w-4 h-4" />
+                  <span>{actionLoading === 'invite-custom' ? 'جاري الإرسال...' : 'إرسال دعوة النشر المجاني'}</span>
+                </button>
+              </form>
+            </div>
+
+            {/* Section 3: Directory Companies Outreach List */}
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div className="mb-5">
+                <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                  <Building2 className="w-5 h-5 text-blue-600" />
+                  <span>دعوة شركات ومصانع الدليل ({companiesList.length} شركة)</span>
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  ادعُ كبرى الشركات والمصانع للإعلان عن وظائفها مجاناً بالكامل بنقرة زر واحدة (عبر الإيميل أو واتساب).
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {companiesList.map((comp: any) => {
+                  const hasSent = Boolean(comp.email && invitedEmails[comp.email]);
+                  return (
+                    <div
+                      key={comp._id}
+                      className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-3"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <span className="text-2xl w-11 h-11 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
+                            {comp.logo || '🏢'}
+                          </span>
+                          <div>
+                            <h3 className="text-xs font-black text-slate-900 dark:text-white">{comp.name}</h3>
+                            <p className="text-[11px] text-slate-500">{comp.industry} • {comp.district}</p>
+                            {comp.email && (
+                              <span className="text-[11px] text-blue-600 dark:text-blue-400 font-mono block mt-0.5">
+                                {comp.email}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
+                        {comp.email ? (
+                          <button
+                            onClick={() => handleInviteCompany(comp._id, comp.name, comp.email)}
+                            disabled={actionLoading === `invite-${comp._id}`}
+                            className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 ${
+                              hasSent
+                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                : 'bg-blue-600 hover:bg-blue-700 text-white'
+                            }`}
+                          >
+                            <Mail className="w-3.5 h-3.5" />
+                            <span>
+                              {actionLoading === `invite-${comp._id}`
+                                ? 'جاري الإرسال...'
+                                : hasSent
+                                ? 'تم إرسال الدعوة ✓'
+                                : 'إرسال دعوة إيميل (مجاناً)'}
+                            </span>
+                          </button>
+                        ) : (
+                          <span className="flex-1 text-center text-[11px] text-slate-400 py-2">لا يوجد إيميل مسجل</span>
+                        )}
+
+                        {(comp.whatsapp || comp.phone) && (
+                          <a
+                            href={getWhatsAppInviteLink(comp.whatsapp || comp.phone, comp.name)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition-all"
+                          >
+                            <MessageSquare className="w-3.5 h-3.5" />
+                            <span>واتساب</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         )}
 

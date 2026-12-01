@@ -148,7 +148,13 @@ export default function HomePage() {
                 className="px-3 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-[#1B2520] transition-colors flex items-center gap-1.5"
               >
                 <Building2 className="w-3.5 h-3.5 text-[#3A604D]" />
-                <span>دليل شركات ومصانع السويس</span>
+                <span>دليل الشركات</span>
+              </Link>
+              <Link
+                href="/employers"
+                className="px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 border border-emerald-500/20 transition-colors flex items-center gap-1.5"
+              >
+                <span>📢 للشركات (انشر مجاناً)</span>
               </Link>
             </nav>
           </div>
@@ -533,7 +539,15 @@ export default function HomePage() {
               </div>
               <span className="font-black text-stone-900 dark:text-[#E4EBE7] text-base">منصة شُغل - دليل وظائف وشركات السويس</span>
             </div>
-            <div className="flex items-center gap-4 text-xs font-bold">
+            <div className="flex flex-wrap items-center gap-4 text-xs font-bold">
+              <Link href="/employers" className="text-emerald-700 dark:text-emerald-400 hover:underline transition-colors">
+                للشركات (انشر وظيفة مجاناً)
+              </Link>
+              <span>•</span>
+              <Link href="/abroad" className="hover:text-[#3A604D] transition-colors">
+                وظائف الخارج
+              </Link>
+              <span>•</span>
               <Link href="/companies" className="hover:text-[#3A604D] transition-colors">
                 دليل الشركات
               </Link>
