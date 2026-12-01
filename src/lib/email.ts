@@ -5,7 +5,8 @@ const port = Number(process.env.SMTP_PORT) || 465;
 const user = process.env.SMTP_USER || '';
 const pass = process.env.SMTP_PASS || '';
 const fromName = process.env.EMAIL_FROM_NAME || 'منصة شُغل للتوظيف';
-const fromAddress = process.env.EMAIL_FROM_ADDRESS || user || 'jobs@ebnywep.com';
+const fromAddress = process.env.EMAIL_FROM_ADDRESS || user || 'ibrahemsalah@ebnywep.com';
+const replyToAddress = process.env.EMAIL_REPLY_TO || 'jobs@ebnywep.com';
 
 function getTransporter() {
   if (!user || !pass || pass === 'PUT_ZOHO_APP_PASSWORD_HERE') {
@@ -115,59 +116,60 @@ export async function sendCompanyOutreachEmail(toEmail: string, companyName: str
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://jobs.ebnywep.com';
   const employersUrl = `${appUrl}/employers`;
   const brandName = 'منصة شُغل للتوظيف';
-  const subject = `خدمة مجانية 100%: انشر وظائف ${companyName} فوراً عبر ${brandName}`;
+  const subject = `تعاون استقطاب الكفاءات ودعم التوظيف لـ ${companyName} | ${brandName}`;
+
+  const textContent =
+    `السادة / إدارة الموارد البشرية في ${companyName} المحترمين،\n\n` +
+    `تحية طيبة وبعد،،\n` +
+    `يسعدنا في ${brandName} دعمكم في استقطاب الكفاءات المصرية المناسبة ونشر شواغركم الوظيفية بشكل مجاني بالكامل دون أي رسوم.\n\n` +
+    `مميزات البوابة:\n` +
+    `- نشر الشواغر عبر المنصة وإدراجها في Google Jobs.\n` +
+    `- مشاركة الفرص عبر قنوات تليجرام وفيسبوك المتخصصة.\n` +
+    `- استلام السير الذاتية مباشرة على بريد التوظيف الخاص بكم.\n\n` +
+    `يمكنكم إضافة وظيفتكم مباشرة من هنا: ${employersUrl}\n` +
+    `أو الرد على هذا البريد بتفاصيل الوظيفة وسيتولى فريقنا نشرها لكم.\n\n` +
+    `تفضلوا بقبول فائق الاحترام،\nفريق العلاقات مع الشركات - ${brandName}\n${appUrl}`;
 
   const htmlContent = `
-    <div dir="rtl" style="font-family: 'Segoe UI', Tahoma, Arial, sans-serif; max-width: 620px; margin: 0 auto; background-color: #FAF8F5; border-radius: 20px; border: 1px solid #E5E2DC; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,0.06);">
-      <div style="background: linear-gradient(135deg, #2E5E44 0%, #3A604D 100%); padding: 32px 28px; text-align: center;">
-        <span style="display: inline-block; background-color: rgba(255,255,255,0.16); color: #ffffff; font-size: 12px; font-weight: bold; padding: 5px 14px; border-radius: 999px; margin-bottom: 12px;">
-          خدمة توظيف مجانية 100% للشركات والمدارس والمصانع
-        </span>
-        <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 900;">${brandName}</h1>
-        <p style="color: #DDF0E5; margin: 8px 0 0; font-size: 13px;">شريككم السريع لاستقطاب الكفاءات المصرية</p>
+    <div dir="rtl" style="font-family: 'Segoe UI', Tahoma, Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 28px; color: #1f2937; text-align: right; line-height: 1.8;">
+      <div style="border-bottom: 2px solid #3A604D; padding-bottom: 14px; margin-bottom: 20px;">
+        <h2 style="margin: 0; color: #2E5E44; font-size: 20px;">${brandName}</h2>
+        <p style="margin: 4px 0 0; color: #6b7280; font-size: 13px;">شريككم لاستقطاب الكوادر المهنية في مصر</p>
       </div>
 
-      <div style="padding: 32px 28px; background-color: #ffffff; color: #222B26; text-align: right; line-height: 1.8;">
-        <h2 style="font-size: 18px; color: #1C2C23; margin-top: 0;">
-          السادة / إدارة الموارد البشرية (HR) في <span style="color: #2E5E44;">${companyName}</span> المحترمين،
-        </h2>
-        <p style="font-size: 14px; color: #4A5550; margin-bottom: 18px;">
-          تحية طيبة وبعد،،<br />
-          يسعدنا في <strong>${brandName}</strong> أن نضع بين أيديكم بوابتنا المتخصصة لدعم الشركات والمصانع والمدارس في الوصول إلى الكوادر المؤهلة في السويس وجميع محافظات مصر بأسرع وقت ممكن و<strong>بشكل مجاني بالكامل دون أي رسوم</strong>.
-        </p>
+      <p style="font-size: 14px; margin-top: 0;">
+        السادة / إدارة الموارد البشرية (HR) في <strong>${companyName}</strong> المحترمين،<br />
+        تحية طيبة وبعد،،
+      </p>
 
-        <div style="background-color: #EEF5F1; border: 1px solid #CCE0D5; border-radius: 14px; padding: 18px 20px; margin-bottom: 22px;">
-          <h3 style="font-size: 14px; color: #2E5E44; margin: 0 0 10px; font-weight: 800;">
-            ✨ ماذا نقدم لشركتكم مجاناً بالكامل؟
-          </h3>
-          <ul style="margin: 0; padding-right: 18px; font-size: 13px; color: #2B4738; line-height: 1.9;">
-            <li><strong>نشر مجاني 100%:</strong> أعلن عن جميع شواغركم الحالية دون أي رسوم أو عمولات أو اشتراكات.</li>
-            <li><strong>الظهور في Google Jobs:</strong> أرشفة إعلاناتكم فوراً ضمن محرك وظائف جوجل للوصول لأفضل المتقدمين.</li>
-            <li><strong>بث مباشر عبر القنوات:</strong> نشر الوظائف تلقائياً عبر صفحتنا على فيسبوك وقناة تليجرام المتخصصة.</li>
-            <li><strong>استلام مباشر للـ CV:</strong> تصل طلبات التقديم والسير الذاتية مباشرة إلى بريدكم الرسمي أو رقمكم بدون وسطاء.</li>
-          </ul>
-        </div>
+      <p style="font-size: 14px; color: #374151;">
+        يسعدنا في <strong>${brandName}</strong> وضع منصتنا وقنواتنا بين أيديكم لدعمكم في الوصول السريع إلى المرشحين المؤهلين في السويس وكافة محافظات مصر، وذلك ضمن خدمة نشر الشواغر <strong>المجانية بالكامل</strong> للشركات والمدارس والمصانع بدون أي رسوم أو عمولات.
+      </p>
 
-        <div style="text-align: center; margin: 28px 0 22px;">
-          <a href="${employersUrl}" target="_blank" style="display: inline-block; background-color: #2E5E44; color: #ffffff; text-decoration: none; font-size: 15px; font-weight: 800; padding: 14px 32px; border-radius: 14px; box-shadow: 0 4px 12px rgba(46,94,68,0.25);">
-            أضف وظيفتك مجاناً الآن ⬅
-          </a>
-        </div>
-
-        <p style="font-size: 13px; color: #64748B; background-color: #FAF8F5; padding: 14px 16px; border-radius: 12px; border: 1px solid #E5E2DC;">
-          💡 <strong>طريقة أخرى سريعة:</strong> يمكنك أيضاً الرد مباشرة على هذا البريد بتفاصيل الوظيفة الشاغرة (المسمى، الشروط، وإيميل استلام الـ CV)، وسيتولى فريقنا صياغتها ونشرها لكم فوراً وبالمجان.
-        </p>
-
-        <p style="font-size: 13px; color: #4A5550; margin-top: 22px; margin-bottom: 0;">
-          تفضلوا بقبول فائق الاحترام والتقدير،<br />
-          <strong>فريق العلاقات مع الشركات – ${brandName}</strong><br />
-          <a href="${appUrl}" style="color: #2E5E44; text-decoration: none;">${appUrl}</a>
-        </p>
+      <div style="background-color: #f8faf9; border-right: 4px solid #3A604D; padding: 14px 18px; margin: 20px 0; border-radius: 6px;">
+        <strong style="display: block; color: #2E5E44; font-size: 14px; margin-bottom: 8px;">مزايا الإعلان عبر منصتنا:</strong>
+        <ul style="margin: 0; padding-right: 18px; font-size: 13px; color: #374151; line-height: 1.9;">
+          <li>أرشفة إعلاناتكم ضمن محرك بحث Google Jobs لسرعة ظهورها للمتقدمين.</li>
+          <li>نشر الشواغر عبر قنوات التوظيف المتخصصة على تليجرام وفيسبوك.</li>
+          <li>وصول السير الذاتية مباشرة إلى بريدكم الرسمي بدون وسطاء.</li>
+        </ul>
       </div>
 
-      <div style="background-color: #F4F1EA; border-top: 1px solid #E5E2DC; padding: 16px; text-align: center; color: #78716C; font-size: 11px;">
-        تم إرسال هذه الدعوة للتعاون المهني والمجاني لدعم التوظيف في السوق المصري • ${brandName} © ${new Date().getFullYear()}
-      </div>
+      <p style="font-size: 14px; color: #374151;">
+        يمكنكم إضافة أي شاغر وظيفي مجاناً في دقيقتين عبر بوابة الشركات:<br />
+        <a href="${employersUrl}" style="color: #2E5E44; font-weight: bold; text-decoration: underline;">${employersUrl}</a>
+      </p>
+
+      <p style="font-size: 13px; color: #4b5563;">
+        كما يمكنكم الرد مباشرة على هذا البريد بتفاصيل الوظيفة (المسمى، الشروط، وإيميل استلام الطلبات) وسيتولى فريقنا صياغتها ونشرها لكم فوراً.
+      </p>
+
+      <p style="font-size: 13px; color: #374151; margin-top: 24px; padding-top: 16px; border-top: 1px solid #f3f4f6;">
+        تفضلوا بقبول فائق الاحترام والتقدير،<br />
+        <strong>فريق العلاقات مع الشركات – ${brandName}</strong><br />
+        البريد المخصص للوظائف: <a href="mailto:${replyToAddress}" style="color: #2E5E44;">${replyToAddress}</a><br />
+        الموقع الإلكتروني: <a href="${appUrl}" style="color: #2E5E44;">${appUrl}</a>
+      </p>
     </div>
   `;
 
@@ -180,8 +182,10 @@ export async function sendCompanyOutreachEmail(toEmail: string, companyName: str
   try {
     await transporter.sendMail({
       from: `"${brandName}" <${fromAddress}>`,
+      replyTo: replyToAddress,
       to: toEmail,
       subject,
+      text: textContent,
       html: htmlContent,
     });
     return { success: true };
