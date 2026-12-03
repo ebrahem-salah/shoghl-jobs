@@ -1,0 +1,37 @@
+name: Shoghl Jobs Auto-Sync & 20-Min Drip Publisher
+
+on:
+  schedule:
+    # Publish 1 queued job every 20 minutes during Egypt daytime (8:00 AM - 11:40 PM Cairo / 06:00 - 21:40 UTC)
+    - cron: '*/20 6-21 * * *'
+    # Daily live sync at 9:00 AM Cairo time (07:00 UTC)
+    - cron: '0 7 * * *'
+    # Daily Evening Job Digest at 9:00 PM Cairo time (19:00 UTC)
+    - cron: '0 19 * * *'
+  workflow_dispatch:
+
+jobs:
+  run-shoghl-automation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Determine Scheduled Action
+        id: action
+        run: |
+          HOUR=$(date -u +%H)
+          MIN=$(date -u +%M)
+          echo "Current UTC time: $HOUR:$MIN"
+          if [ "${{ github.event.schedule }}" = "0 7 * * *" ]; then
+            echo "endpoint=sync-jobs?slot=morning_9am" >> $GITHUB_OUTPUT
+          elif [ "${{ github.event.schedule }}" = "0 19 * * *" ]; then
+            echo "endpoint=daily-digest?slot=evening" >> $GITHUB_OUTPUT
+          else
+            echo "endpoint=publish-next" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Trigger Production Endpoint
+        run: |
+          ENDPOINT="${{ steps.action.outputs.endpoint }}"
+          echo "Calling https://jobs.ebnywep.com/api/cron/$ENDPOINT"
+          curl --fail --silent --show-error --max-time 60 \
+            "https://jobs.ebnywep.com/api/cron/${ENDPOINT}" \
+            -H "Authorization: Bearer shoghl-cron-secret-2026"

@@ -3,10 +3,11 @@ import Job, { IJobDocument } from '@/models/Job';
 import { broadcastJobToFacebook } from './facebookSender';
 import { broadcastJobToTelegram } from './telegramSender';
 import { broadcastJobToWhatsAppGroup } from './whatsappSender';
+import { fetchLiveEgyptJobs, fetchLiveRemoteJobs, IFetchedVacancy } from './liveJobFetcher';
 
 export interface ISyncResult {
   timestamp: string;
-  slot: 'morning_9am' | 'evening_5pm' | 'manual';
+  slot: 'morning_9am' | 'evening_5pm' | 'manual' | 'drip';
   jobsScanned: number;
   newJobsAdded: number;
   broadcastsSucceeded: number;
@@ -435,7 +436,9 @@ const SUEZ_VACANCY_FEED = [
  * Runs the Automated Job Sourcing and Cross-channel Broadcasting Pipeline.
  * Dedicated to Suez & Ain Sokhna recruitment.
  */
-export async function runJobSyncPipeline(slot: 'morning_9am' | 'evening_5pm' | 'manual' = 'manual'): Promise<ISyncResult> {
+export async function runJobSyncPipeline(
+  slot: 'morning_9am' | 'evening_5pm' | 'manual' | 'drip' = 'manual'
+): Promise<ISyncResult> {
   await dbConnect();
 
   // Auto-archive stale jobs older than 30 days before adding fresh listings
@@ -448,36 +451,49 @@ export async function runJobSyncPipeline(slot: 'morning_9am' | 'evening_5pm' | '
     console.log(`[JobSyncEngine] 🧹 Auto-archived ${archived.modifiedCount} expired jobs (>30 days old).`);
   }
 
-  console.log(`[JobSyncEngine] 🚀 Starting automated job sync pipeline for slot: ${slot}`);
+  console.log(`[JobSyncEngine] 🚀 Starting live job sync pipeline for slot: ${slot}`);
+
+  // Gather live daily vacancies from Egypt & Global Remote APIs + curated Suez fallback
+  const [liveEgypt, liveRemote] = await Promise.all([
+    fetchLiveEgyptJobs(10),
+    fetchLiveRemoteJobs(3),
+  ]);
+
+  const combinedFeed: IFetchedVacancy[] = [
+    ...liveEgypt,
+    ...liveRemote,
+    ...(SUEZ_VACANCY_FEED as IFetchedVacancy[]),
+  ];
 
   const result: ISyncResult = {
     timestamp: new Date().toISOString(),
     slot,
-    jobsScanned: SUEZ_VACANCY_FEED.length,
+    jobsScanned: combinedFeed.length,
     newJobsAdded: 0,
     broadcastsSucceeded: 0,
     jobs: [],
     errors: [],
   };
 
-  for (const item of SUEZ_VACANCY_FEED) {
+  for (const item of combinedFeed) {
     try {
-      // 1. Generate consistent slug
+      // 1. Generate consistent, safe slug
       const baseSlug = (item.title + '-' + item.company)
         .toLowerCase()
         .replace(/[^a-z0-9\u0600-\u06FF]+/g, '-')
-        .replace(/^-+|-+$/g, '');
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 90);
 
-      // 2. Deduplication check: check if already exists in DB
+      // 2. Deduplication check: check if already exists in DB (escaped regex)
+      const escapedSlug = baseSlug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const existing = await Job.findOne({
         $or: [
-          { slug: { $regex: new RegExp(`^${baseSlug}`, 'i') } },
+          ...(escapedSlug ? [{ slug: { $regex: new RegExp(`^${escapedSlug}`, 'i') } }] : []),
           { title: item.title, company: item.company },
         ],
       });
 
       if (existing) {
-        // Skip existing job to prevent spamming channels
         continue;
       }
 
@@ -488,9 +504,11 @@ export async function runJobSyncPipeline(slot: 'morning_9am' | 'evening_5pm' | '
         ? 'CORP'
         : item.city === 'السويس'
         ? 'SUEZ'
+        : item.city.includes('Remote')
+        ? 'REM'
         : 'JOB';
       const code = `${prefix}-${Math.floor(1000 + Math.random() * 9000)}`;
-      const slug = `${baseSlug}-${Date.now().toString().slice(-4)}`;
+      const slug = `${baseSlug || 'job'}-${Date.now().toString().slice(-4)}`;
 
       const companyLogo = item.category.includes('مدارس')
         ? '🎓'
@@ -504,32 +522,34 @@ export async function runJobSyncPipeline(slot: 'morning_9am' | 'evening_5pm' | '
         ? '🏨'
         : '🏢';
 
-      // 4. Create new job record
+      // 4. Save immediately to website DB & queue for 20-minute Drip Publishing
       const createdJob: IJobDocument = await Job.create({
         code,
         title: item.title,
         slug,
         company: item.company,
-        companySlug: item.companySlug,
+        companySlug: item.companySlug || '',
         companyLogo,
         category: item.category,
         city: item.city,
-        district: item.district,
-        type: item.type,
-        experienceLevel: item.experienceLevel,
-        salaryMin: item.salaryMin,
-        salaryMax: item.salaryMax,
-        currency: item.currency,
-        hideSalary: item.hideSalary,
+        district: item.district || '',
+        type: item.type || 'دوام كامل',
+        experienceLevel: item.experienceLevel || 'متوسط',
+        salaryMin: item.salaryMin || 0,
+        salaryMax: item.salaryMax || 0,
+        currency: item.currency || 'ج.م',
+        hideSalary: Boolean(item.hideSalary),
         description: item.description,
-        requirements: item.requirements,
-        benefits: item.benefits,
+        requirements: item.requirements || [],
+        benefits: item.benefits || [],
         whatsappContact: '',
-        emailContact: item.emailContact,
+        emailContact: item.emailContact || '',
+        applicationLink: item.applicationLink || '',
         source: 'auto_scraper',
         status: 'active',
         featured: false,
-        urgent: true,
+        urgent: item.city === 'السويس',
+        socialBroadcasted: false, // Queued for 20-minute drip publisher
       });
 
       result.newJobsAdded++;
@@ -540,50 +560,125 @@ export async function runJobSyncPipeline(slot: 'morning_9am' | 'evening_5pm' | '
         city: createdJob.city,
       });
 
-      console.log(`[JobSyncEngine] 📝 Created new job #${createdJob.code}: ${createdJob.title}`);
+      console.log(`[JobSyncEngine] 📝 Added & queued #${createdJob.code}: ${createdJob.title}`);
 
-      // 5. Automated Multi-channel Broadcast (Smart Drip Protection)
-      // Limits individual social posts to max 3 per sync cycle to protect reach and prevent spam penalties
-      const MAX_SINGLE_BROADCASTS_PER_RUN = 3;
-      if (result.broadcastsSucceeded < MAX_SINGLE_BROADCASTS_PER_RUN) {
-        // Broadcast to Telegram
+      // During manual runs only, publish max 1 immediately so the admin sees instant proof; the rest drip every 20 mins
+      if (slot === 'manual' && result.broadcastsSucceeded === 0) {
+        let publishedAny = false;
         try {
           const tgRes = await broadcastJobToTelegram(createdJob);
-          if (tgRes.success) console.log(`[JobSyncEngine] ✅ Broadcasted #${createdJob.code} to Telegram`);
-        } catch (err: any) {
-          console.error(`[JobSyncEngine] ⚠️ Telegram error on #${createdJob.code}:`, err.message);
-        }
-
-        // Broadcast to Facebook Page
+          if (tgRes.success) publishedAny = true;
+        } catch {}
         try {
           const fbRes = await broadcastJobToFacebook(createdJob);
           if (fbRes.success) {
             result.broadcastsSucceeded++;
-            console.log(`[JobSyncEngine] ✅ Broadcasted #${createdJob.code} to Facebook`);
+            publishedAny = true;
           }
-        } catch (err: any) {
-          console.error(`[JobSyncEngine] ⚠️ Facebook error on #${createdJob.code}:`, err.message);
-        }
-
-        // Broadcast to WhatsApp Group
+        } catch {}
         try {
           await broadcastJobToWhatsAppGroup(createdJob);
-        } catch (err: any) {
-          // WhatsApp group broadcast is best-effort
+        } catch {}
+
+        if (publishedAny) {
+          createdJob.socialBroadcasted = true;
+          createdJob.socialBroadcastedAt = new Date();
+          await createdJob.save();
         }
-
-        // Safe delay between job broadcasts to protect accounts from rate limits
-        await sleep(5000);
-      } else {
-        console.log(`[JobSyncEngine] ℹ️ Job #${createdJob.code} added to website database (Social broadcast batched for Daily Digest)`);
       }
-
     } catch (err: any) {
       console.error('[JobSyncEngine Item Error]:', err.message);
       result.errors?.push(err.message);
     }
   }
 
-  console.log(`[JobSyncEngine] 🏁 Pipeline finished. New jobs added: ${result.newJobsAdded}, Broadcasts: ${result.broadcastsSucceeded}`);
+  console.log(`[JobSyncEngine] 🏁 Pipeline finished. New jobs added: ${result.newJobsAdded}, Immediate broadcasts: ${result.broadcastsSucceeded}`);
   return result;
+}
+
+/**
+ * Publishes strictly ONE queued job to Facebook, Telegram & WhatsApp.
+ * Designed to be triggered every 20 minutes to grow organic reach safely without spam penalties.
+ */
+export async function publishNextQueuedJob(): Promise<{
+  success: boolean;
+  publishedJob?: { code: string; title: string; company: string; city: string };
+  facebookSuccess?: boolean;
+  telegramSuccess?: boolean;
+  remainingInQueue: number;
+  syncedNewJobs: number;
+  message: string;
+}> {
+  await dbConnect();
+
+  let nextJob = await Job.findOne({
+    status: 'active',
+    socialBroadcasted: { $ne: true },
+  }).sort({ createdAt: -1 });
+
+  let syncedNewJobs = 0;
+
+  // If broadcast queue is empty, automatically fetch today's latest live jobs first!
+  if (!nextJob) {
+    const syncRes = await runJobSyncPipeline('drip');
+    syncedNewJobs = syncRes.newJobsAdded;
+    nextJob = await Job.findOne({
+      status: 'active',
+      socialBroadcasted: { $ne: true },
+    }).sort({ createdAt: -1 });
+  }
+
+  if (!nextJob) {
+    return {
+      success: false,
+      remainingInQueue: 0,
+      syncedNewJobs,
+      message: 'لا توجد وظائف جديدة في قائمة الانتظار حالياً.',
+    };
+  }
+
+  let facebookSuccess = false;
+  let telegramSuccess = false;
+
+  try {
+    const tgRes = await broadcastJobToTelegram(nextJob);
+    telegramSuccess = tgRes.success;
+  } catch (err: any) {
+    console.error('[Drip Telegram Error]:', err.message);
+  }
+
+  try {
+    const fbRes = await broadcastJobToFacebook(nextJob);
+    facebookSuccess = fbRes.success;
+  } catch (err: any) {
+    console.error('[Drip Facebook Error]:', err.message);
+  }
+
+  try {
+    await broadcastJobToWhatsAppGroup(nextJob);
+  } catch {}
+
+  nextJob.socialBroadcasted = true;
+  nextJob.socialBroadcastedAt = new Date();
+  await nextJob.save();
+
+  const remainingInQueue = await Job.countDocuments({
+    status: 'active',
+    socialBroadcasted: { $ne: true },
+  });
+
+  return {
+    success: facebookSuccess || telegramSuccess,
+    publishedJob: {
+      code: nextJob.code,
+      title: nextJob.title,
+      company: nextJob.company,
+      city: nextJob.city,
+    },
+    facebookSuccess,
+    telegramSuccess,
+    remainingInQueue,
+    syncedNewJobs,
+    message: `تم نشر الوظيفة #${nextJob.code} (${nextJob.title}) بنجاح. المتبقي في طابور الـ 20 دقيقة: ${remainingInQueue}.`,
+  };
 }

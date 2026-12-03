@@ -21,12 +21,15 @@ export interface IJobDocument extends Document {
   benefits: string[];
   whatsappContact: string;
   emailContact?: string;
+  applicationLink?: string;
   source: 'web' | 'whatsapp_bot' | 'auto_scraper' | 'cron_sync';
   status: 'active' | 'closed' | 'pending';
   viewsCount: number;
   applicationsCount: number;
   featured: boolean;
   urgent: boolean;
+  socialBroadcasted: boolean;
+  socialBroadcastedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -129,6 +132,11 @@ const JobSchema: Schema<IJobDocument> = new Schema(
       default: '',
       trim: true,
     },
+    applicationLink: {
+      type: String,
+      default: '',
+      trim: true,
+    },
     source: {
       type: String,
       enum: ['web', 'whatsapp_bot', 'auto_scraper', 'cron_sync'],
@@ -154,6 +162,13 @@ const JobSchema: Schema<IJobDocument> = new Schema(
     urgent: {
       type: Boolean,
       default: false,
+    },
+    socialBroadcasted: {
+      type: Boolean,
+      default: false,
+    },
+    socialBroadcastedAt: {
+      type: Date,
     },
   },
   {

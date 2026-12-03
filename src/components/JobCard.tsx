@@ -13,6 +13,7 @@ import {
   Zap,
   Mail,
   Clock,
+  ExternalLink,
 } from 'lucide-react';
 import {
   IJob,
@@ -29,6 +30,7 @@ interface JobCardProps {
 export default function JobCard({ job }: JobCardProps) {
   const hasWhatsApp = Boolean(job.whatsappContact && job.whatsappContact.trim() !== '');
   const hasEmail = Boolean(job.emailContact && job.emailContact.trim() !== '');
+  const hasAppLink = Boolean(job.applicationLink && job.applicationLink.trim() !== '');
 
   const whatsAppLink = hasWhatsApp
     ? getWhatsAppJobApplyLink(job.whatsappContact!, {
@@ -173,6 +175,16 @@ export default function JobCard({ job }: JobCardProps) {
           >
             <Mail className="w-4 h-4" />
             <span>إرسال الـ CV للشركة (إيميل HR)</span>
+          </a>
+        ) : hasAppLink ? (
+          <a
+            href={job.applicationLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full py-3 rounded-2xl bg-[#3A604D] hover:bg-[#47735D] active:scale-98 text-white font-black text-xs shadow-sm transition-all flex items-center justify-center gap-2"
+          >
+            <ExternalLink className="w-4 h-4" />
+            <span>التقديم عبر بوابة الوظيفة الرسمية</span>
           </a>
         ) : (
           <Link

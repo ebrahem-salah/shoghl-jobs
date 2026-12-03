@@ -22,12 +22,14 @@ export interface IJob {
   benefits: string[];
   whatsappContact?: string;
   emailContact?: string;
-  source: 'web' | 'whatsapp_bot';
+  applicationLink?: string;
+  source: 'web' | 'whatsapp_bot' | 'auto_scraper' | 'cron_sync';
   status: 'active' | 'closed' | 'pending';
   viewsCount: number;
   applicationsCount: number;
   featured?: boolean;
   urgent?: boolean;
+  socialBroadcasted?: boolean;
   createdAt?: string;
 }
 

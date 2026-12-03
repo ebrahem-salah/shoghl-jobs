@@ -20,6 +20,7 @@ export interface IJobForBroadcast {
   benefits?: string[];
   whatsappContact?: string;
   emailContact?: string;
+  applicationLink?: string;
 }
 
 /**

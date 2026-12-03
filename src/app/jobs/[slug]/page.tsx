@@ -218,6 +218,16 @@ export default function JobDetailsPage() {
                 <MessageSquare className="w-4 h-4" />
                 <span>تقديم بالواتساب</span>
               </a>
+            ) : job.applicationLink ? (
+              <a
+                href={job.applicationLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-5 py-2.5 rounded-2xl bg-[#3A604D] hover:bg-[#47735D] text-white font-black text-xs shadow-md shadow-[#3A604D]/20 transition-all flex items-center gap-2"
+              >
+                <ExternalLink className="w-4 h-4" />
+                <span>التقديم عبر رابط التوظيف</span>
+              </a>
             ) : null}
           </div>
         </div>
@@ -436,6 +446,18 @@ export default function JobDetailsPage() {
                       </p>
                     )}
                   </div>
+                )}
+
+                {job.applicationLink && (
+                  <a
+                    href={job.applicationLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full py-3.5 rounded-2xl bg-[#3A604D] hover:bg-[#47735D] active:scale-95 text-white font-black text-sm shadow-md shadow-[#3A604D]/20 transition-all flex items-center justify-center gap-2"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    <span>التقديم المباشر عبر رابط الوظيفة الرسمي</span>
+                  </a>
                 )}
 
                 {job.companySlug && (
