@@ -658,9 +658,12 @@ export async function publishNextQueuedJob(): Promise<{
     await broadcastJobToWhatsAppGroup(nextJob);
   } catch {}
 
-  nextJob.socialBroadcasted = true;
-  nextJob.socialBroadcastedAt = new Date();
-  await nextJob.save();
+  const anySuccess = facebookSuccess || telegramSuccess;
+  if (anySuccess) {
+    nextJob.socialBroadcasted = true;
+    nextJob.socialBroadcastedAt = new Date();
+    await nextJob.save();
+  }
 
   const remainingInQueue = await Job.countDocuments({
     status: 'active',
@@ -668,7 +671,7 @@ export async function publishNextQueuedJob(): Promise<{
   });
 
   return {
-    success: facebookSuccess || telegramSuccess,
+    success: anySuccess,
     publishedJob: {
       code: nextJob.code,
       title: nextJob.title,
@@ -679,6 +682,8 @@ export async function publishNextQueuedJob(): Promise<{
     telegramSuccess,
     remainingInQueue,
     syncedNewJobs,
-    message: `تم نشر الوظيفة #${nextJob.code} (${nextJob.title}) بنجاح. المتبقي في طابور الـ 20 دقيقة: ${remainingInQueue}.`,
+    message: anySuccess
+      ? `تم نشر الوظيفة #${nextJob.code} (${nextJob.title}) بنجاح. المتبقي في طابور الـ 20 دقيقة: ${remainingInQueue}.`
+      : `تعذر بث الوظيفة #${nextJob.code} لفيسبوك وتليجرام. يرجى التأكد من إضافة مفاتيح FACEBOOK_* و TELEGRAM_* في إعدادات البيئة على Vercel.`,
   };
 }
