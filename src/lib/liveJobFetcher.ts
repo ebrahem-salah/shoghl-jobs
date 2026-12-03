@@ -91,7 +91,7 @@ export async function fetchLiveEgyptJobs(limit = 10): Promise<IFetchedVacancy[]>
   try {
     const url = `https://wuzzuf.net/api/job?sort=-postedAt&page[limit]=${limit}&include=company`;
     const res = await fetch(url, {
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/vnd.api+json, */*' },
       cache: 'no-store',
     });
     if (!res.ok) return [];
@@ -171,25 +171,36 @@ export async function fetchLiveEgyptJobs(limit = 10): Promise<IFetchedVacancy[]>
 }
 
 /**
- * Fetches latest live international remote jobs open globally / for Egyptians.
+ * Fetches latest live international remote jobs open worldwide / for Egyptians.
  */
-export async function fetchLiveRemoteJobs(limit = 4): Promise<IFetchedVacancy[]> {
+export async function fetchLiveRemoteJobs(limit = 3): Promise<IFetchedVacancy[]> {
   try {
-    const res = await fetch(`https://remotive.com/api/remote-jobs?limit=${limit}`, {
+    const res = await fetch(`https://remotive.com/api/remote-jobs?limit=20`, {
       cache: 'no-store',
     });
     if (!res.ok) return [];
 
     const data = await res.json();
-    const jobs = Array.isArray(data.jobs) ? data.jobs : [];
+    const rawJobs = Array.isArray(data.jobs) ? data.jobs : [];
 
-    return jobs.map((j: any) => ({
-      title: `${j.title} (عمل عن بُعد دولي)`,
+    // Filter out region-locked US/UK/Germany-only listings so Egyptians can apply cleanly
+    const eligibleJobs = rawJobs
+      .filter((j: any) => {
+        const loc = (j.candidate_required_location || '').toLowerCase();
+        const title = (j.title || '').toLowerCase();
+        if (/(german|deutsch|français|spanish)/.test(title)) return false;
+        if (!loc || /(worldwide|anywhere|emea|egypt|global|africa)/.test(loc)) return true;
+        return false;
+      })
+      .slice(0, limit);
+
+    return eligibleJobs.map((j: any) => ({
+      title: `${j.title} (عمل عن بُعد عالمي)`,
       company: j.company_name || 'شركة تقنية عالمية',
       companySlug: '',
       category: mapCategory(`${j.title} ${j.category || ''}`),
       city: 'عن بُعد / Remote',
-      district: j.candidate_required_location || 'متاح عن بُعد',
+      district: j.candidate_required_location || 'متاح عن بُعد من مصر',
       type: 'عن بُعد / Remote',
       experienceLevel: 'متوسط إلى خبير',
       salaryMin: 0,
