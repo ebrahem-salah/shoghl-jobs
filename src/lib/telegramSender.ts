@@ -5,6 +5,7 @@
  */
 
 import { IJobForBroadcast } from './whatsappSender';
+import { buildJobHashtags } from './jobHelpers';
 
 /**
  * Formats a job announcement specifically for Telegram (HTML parse mode).
@@ -33,17 +34,7 @@ export function formatJobTelegramMessage(job: IJobForBroadcast): string {
     ? `📱 <b>واتساب جهة العمل:</b> <code>${job.whatsappContact}</code>\n`
     : '';
 
-  const category = job.category || '';
-  const cityTag = `#وظائف_${job.city.replace(/[^a-zA-Z0-9\u0600-\u06FF]+/g, '_')}`;
-  const categoryTag = category.includes('مدارس')
-    ? '#وظائف_مدارس #وظائف_مدرسين'
-    : category.includes('بنوك')
-    ? '#وظائف_بنوك'
-    : category.includes('برمجة')
-    ? '#وظائف_تكنولوجيا'
-    : category.includes('هندسة')
-    ? '#وظائف_مهندسين #وظائف_مصانع'
-    : '';
+  const hashtags = buildJobHashtags(job);
 
   return (
     `📢 <b>فرصة عمل شاغرة جديدة في ${job.city}!</b> ✨\n\n` +
@@ -57,12 +48,13 @@ export function formatJobTelegramMessage(job: IJobForBroadcast): string {
     contactText +
     `🔗 <b>رابط التفاصيل والتقديم المباشر:</b>\n` +
     `<a href="${jobUrl}">${jobUrl}</a>\n\n` +
-    `${cityTag} ${categoryTag} #وظائف_مصر #شغل`.trim()
+    hashtags
   );
 }
 
 /**
  * Publishes a job post to a Telegram Channel or Group via official Bot API.
+ * Supports simultaneous broadcasting to TELEGRAM_CHAT_ID and optional TELEGRAM_CHANNEL_ID.
  */
 export async function broadcastJobToTelegram(job: IJobForBroadcast): Promise<{
   success: boolean;
@@ -70,11 +62,17 @@ export async function broadcastJobToTelegram(job: IJobForBroadcast): Promise<{
   error?: string;
 }> {
   const botToken = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
+  const chatIds = Array.from(
+    new Set(
+      [process.env.TELEGRAM_CHAT_ID, process.env.TELEGRAM_CHANNEL_ID]
+        .map((id) => (id || '').trim())
+        .filter(Boolean)
+    )
+  );
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://jobs.ebnywep.com';
   const jobUrl = `${appUrl}/jobs/${job.slug}`;
 
-  if (!botToken || !chatId) {
+  if (!botToken || chatIds.length === 0) {
     console.warn(
       '[Telegram Broadcast] Skipped: TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not configured in .env'
     );
@@ -96,48 +94,52 @@ export async function broadcastJobToTelegram(job: IJobForBroadcast): Promise<{
       ],
       [
         {
-          text: '🌐 تصفح كافة وظائف السويس',
+          text: '🌐 تصفح كافة وظائف السويس ومصر',
           url: appUrl,
         },
       ],
     ],
   };
 
-  try {
-    const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
+  let lastMessageId: number | undefined;
+  let anySuccess = false;
+  let lastError: string | undefined;
 
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text,
-        parse_mode: 'HTML',
-        disable_web_page_preview: false,
-        reply_markup: inlineKeyboard,
-      }),
-    });
+  for (const chatId of chatIds) {
+    try {
+      const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
 
-    const data = await response.json();
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text,
+          parse_mode: 'HTML',
+          disable_web_page_preview: false,
+          reply_markup: inlineKeyboard,
+        }),
+      });
 
-    if (!response.ok || !data.ok) {
-      console.error('[Telegram Broadcast Error]:', data.description || data);
-      return {
-        success: false,
-        error: data.description || 'Failed to send message to Telegram',
-      };
+      const data = await response.json();
+
+      if (!response.ok || !data.ok) {
+        console.error(`[Telegram Broadcast Error] (${chatId}):`, data.description || data);
+        lastError = data.description || 'Failed to send message to Telegram';
+      } else {
+        anySuccess = true;
+        lastMessageId = data.result?.message_id;
+        console.log(`[Telegram Broadcast Success]: Posted job #${job.code} to Telegram (${chatId})`);
+      }
+    } catch (err: any) {
+      console.error(`[Telegram Broadcast Exception] (${chatId}):`, err.message);
+      lastError = err.message;
     }
-
-    console.log(`[Telegram Broadcast Success]: Posted job #${job.code} to Telegram Channel ${chatId}`);
-    return {
-      success: true,
-      messageId: data.result?.message_id,
-    };
-  } catch (err: any) {
-    console.error('[Telegram Broadcast Exception]:', err.message);
-    return {
-      success: false,
-      error: err.message,
-    };
   }
+
+  return {
+    success: anySuccess,
+    messageId: lastMessageId,
+    error: anySuccess ? undefined : lastError,
+  };
 }

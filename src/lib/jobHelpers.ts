@@ -138,3 +138,86 @@ export function formatJobDateAr(dateStr?: string | Date): string {
     year: 'numeric',
   });
 }
+
+/**
+ * Generates clean, high-reach Arabic hashtags tailored to the job city, category, and source.
+ */
+export function buildJobHashtags(job: {
+  title?: string;
+  company?: string;
+  city?: string;
+  category?: string;
+}): string {
+  const city = (job.city || 'مصر').trim();
+  const category = (job.category || '').trim();
+  const titleAndCompany = `${job.title || ''} ${job.company || ''}`;
+
+  const cleanCitySlug = city.includes('Remote') || city.includes('عن بُعد')
+    ? 'عن_بعد'
+    : city
+        .replace(/[^a-zA-Z0-9\u0600-\u06FF]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+
+  const tags = new Set<string>();
+  if (cleanCitySlug) {
+    tags.add(`#وظائف_${cleanCitySlug}`);
+  }
+
+  if (titleAndCompany.includes('وزارة العمل')) {
+    tags.add('#وظائف_وزارة_العمل');
+    tags.add('#نشرة_التوظيف');
+  }
+
+  if (category.includes('مدارس') || category.includes('تعليم')) {
+    tags.add('#وظائف_مدارس');
+    tags.add('#وظائف_مدرسين');
+    tags.add('#وظائف_تعليم');
+  } else if (category.includes('بنوك') || category.includes('مصرف')) {
+    tags.add('#وظائف_بنوك');
+    tags.add('#وظائف_مالية');
+  } else if (category.includes('محاسبة')) {
+    tags.add('#وظائف_محاسبة');
+    tags.add('#وظائف_محاسبين');
+  } else if (category.includes('برمجة') || category.includes('تكنولوجيا')) {
+    tags.add('#وظائف_تكنولوجيا');
+    tags.add('#وظائف_برمجة');
+  } else if (category.includes('هندسة') || category.includes('صناع')) {
+    tags.add('#وظائف_هندسة');
+    tags.add('#وظائف_مصانع');
+  } else if (category.includes('موانئ') || category.includes('نقل') || category.includes('لوجست')) {
+    tags.add('#وظائف_شحن');
+    tags.add('#وظائف_لوجستيات');
+  } else if (category.includes('بترول') || category.includes('طاقة')) {
+    tags.add('#وظائف_بترول');
+    tags.add('#وظائف_طاقة');
+  } else if (category.includes('صحي') || category.includes('مستشف')) {
+    tags.add('#وظائف_طب_وتمريض');
+    tags.add('#وظائف_صيدلة');
+  } else if (category.includes('سياحة') || category.includes('فنادق')) {
+    tags.add('#وظائف_فنادق');
+    tags.add('#وظائف_سياحة');
+  } else if (category.includes('مبيعات') || category.includes('تسويق')) {
+    tags.add('#وظائف_مبيعات');
+    tags.add('#وظائف_تسويق');
+  } else if (category.includes('عملاء') || category.includes('كول')) {
+    tags.add('#وظائف_خدمة_عملاء');
+    tags.add('#كول_سنتر');
+  } else if (category.includes('إدارة') || category.includes('بشرية')) {
+    tags.add('#وظائف_إدارية');
+    tags.add('#وظائف_HR');
+  } else if (category.includes('أمن') || category.includes('سلامة')) {
+    tags.add('#وظائف_أمن');
+    tags.add('#سلامة_مهنية');
+  } else if (category.includes('حرف') || category.includes('صيانة')) {
+    tags.add('#وظائف_فنيين');
+    tags.add('#وظائف_صيانة');
+  }
+
+  tags.add('#وظائف_اليوم');
+  tags.add('#فرص_عمل');
+  tags.add('#وظائف_مصر');
+  tags.add('#توظيف');
+  tags.add('#شغل');
+
+  return Array.from(tags).join(' ');
+}

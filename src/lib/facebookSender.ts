@@ -4,6 +4,7 @@
  */
 
 import { IJobForBroadcast } from './whatsappSender';
+import { buildJobHashtags } from './jobHelpers';
 
 /**
  * Formats a job announcement specifically for a Facebook post.
@@ -33,20 +34,7 @@ export function formatJobFacebookPost(job: IJobForBroadcast): string {
     ? `📱 واتساب جهة العمل: ${job.whatsappContact}\n`
     : '';
 
-  const category = job.category || '';
-  const cityTag = `#وظائف_${job.city.replace(/[^a-zA-Z0-9\u0600-\u06FF]+/g, '_')}`;
-  const categoryTag = category.includes('مدارس')
-    ? '#وظائف_مدارس #وظائف_مدرسين #وظائف_تعليم'
-    : category.includes('بنوك')
-    ? '#وظائف_بنوك #وظائف_محاسبة'
-    : category.includes('برمجة')
-    ? '#وظائف_تكنولوجيا #وظائف_برمجة'
-    : category.includes('هندسة')
-    ? '#وظائف_هندسة #وظائف_مصانع'
-    : category.includes('صحي')
-    ? '#وظائف_طب_وتمريض'
-    : '';
-
+  const hashtags = buildJobHashtags(job);
   const siteLabel = job.city === 'السويس' ? 'موقع وظائف السويس' : 'منصة شغل للتوظيف';
 
   return (
@@ -61,7 +49,8 @@ export function formatJobFacebookPost(job: IJobForBroadcast): string {
     contactText +
     `📲 للتقديم ومعرفة كافة الشروط والتفاصيل عبر ${siteLabel}:\n` +
     `👉 ${jobUrl}\n\n` +
-    `${cityTag} ${categoryTag} #وظائف_مصر #شغل #توظيف`.trim()
+    `🔔 لو الوظيفة مش مناسبة لتخصصك اعمل منشن لصاحبك أو شير في الخير، وتابع الصفحة ليصلك جديد الوظائف يومياً!\n\n` +
+    hashtags
   );
 }
 

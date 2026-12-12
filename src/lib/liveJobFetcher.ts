@@ -217,3 +217,90 @@ export async function fetchLiveRemoteJobs(limit = 3): Promise<IFetchedVacancy[]>
     return [];
   }
 }
+
+/**
+ * Fetches official Egyptian Ministry of Labor (وزارة العمل المصرية) job announcements
+ * via verified Egyptian press/news RSS bulletins, filtering out general warnings/non-job news.
+ */
+export async function fetchMinistryOfLaborJobs(limit = 3): Promise<IFetchedVacancy[]> {
+  try {
+    const rssUrl =
+      'https://news.google.com/rss/search?q=%22%D9%88%D8%B2%D8%A7%D8%B1%D8%A9+%D8%A7%D9%84%D8%B9%D9%85%D9%84%22+%D9%88%D8%B8%D8%A7%D8%A6%D9%81&hl=ar&gl=EG&ceid=EG:ar';
+    const res = await fetch(rssUrl, { cache: 'no-store' });
+    if (!res.ok) return [];
+
+    const xml = await res.text();
+    const matches = [
+      ...xml.matchAll(
+        /<item>[\s\S]*?<title>([\s\S]*?)<\/title>[\s\S]*?<link>([\s\S]*?)<\/link>[\s\S]*?<pubDate>([\s\S]*?)<\/pubDate>/g
+      ),
+    ];
+
+    const vacancies: IFetchedVacancy[] = [];
+    for (const m of matches) {
+      const rawTitle = (m[1] || '')
+        .replace(/<!\[CDATA\[|\]\]>/g, '')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&amp;/g, '&')
+        .trim();
+      const link = (m[2] || '').trim();
+      const pubDate = m[3] ? new Date(m[3].trim()) : null;
+
+      // Skip news older than 7 days
+      if (pubDate && !Number.isNaN(pubDate.getTime())) {
+        const ageDays = (Date.now() - pubDate.getTime()) / (1000 * 60 * 60 * 24);
+        if (ageDays > 7) continue;
+      }
+
+      // Skip warnings/scam alerts/weekly summaries and keep real job bulletins
+      if (/(احذر|تحذر|وهمية|نصب|مزيفة|حصاد|مؤتمر|اجتماع|قانون العمل)/.test(rawTitle)) {
+        continue;
+      }
+      if (!/(تطرح|تعلن|وظائف|فرص عمل|نشرة التوظيف|رواتب|مهن|التقديم)/.test(rawTitle)) {
+        continue;
+      }
+
+      // Clean trailing publisher tag (" - Masrawy")
+      const cleanTitle = rawTitle.replace(/\s+-\s+[^-]+$/, '').trim();
+      const city = rawTitle.includes('السويس')
+        ? 'السويس'
+        : rawTitle.includes('الإسكندرية')
+        ? 'الإسكندرية'
+        : rawTitle.includes('الضبعة') || rawTitle.includes('مطروح')
+        ? 'مطروح'
+        : 'القاهرة';
+
+      vacancies.push({
+        title: `نشرة وزارة العمل: ${cleanTitle}`.slice(0, 140),
+        company: 'وزارة العمل المصرية (إعلانات التوظيف الرسمية)',
+        companySlug: '',
+        category: mapCategory(cleanTitle),
+        city,
+        district: 'نشرة التوظيف الرسمية بوزارة العمل',
+        type: 'دوام كامل',
+        experienceLevel: 'متنوع (جميع المؤهلات والفنيين)',
+        salaryMin: 0,
+        salaryMax: 0,
+        currency: 'ج.م',
+        hideSalary: true,
+        description:
+          `إعلان توظيف رسمي صادر عن وزارة العمل المصرية: ${cleanTitle}.\n\n` +
+          `التقديم يتم مجاناً بالكامل عبر القنوات الرسمية لوزارة العمل المصرية المذكورة في البيان الصحفي دون أي رسوم أو وسطاء.`,
+        requirements: [
+          'مؤهل مناسب حسب التخصصات المعلنة في بيان وزارة العمل',
+          'التقديم عبر القنوات الرسمية لوزارة العمل مجاناً',
+        ],
+        benefits: ['تأمينات اجتماعية وصحية وفقاً لقانون العمل المصري', 'فرص عمل رسمية معتمدة من الوزارة'],
+        applicationLink: link,
+      });
+
+      if (vacancies.length >= limit) break;
+    }
+
+    return vacancies;
+  } catch (err: any) {
+    console.error('[LiveJobFetcher Ministry Error]:', err.message);
+    return [];
+  }
+}

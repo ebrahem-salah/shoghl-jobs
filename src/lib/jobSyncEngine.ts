@@ -3,7 +3,12 @@ import Job, { IJobDocument } from '@/models/Job';
 import { broadcastJobToFacebook } from './facebookSender';
 import { broadcastJobToTelegram } from './telegramSender';
 import { broadcastJobToWhatsAppGroup } from './whatsappSender';
-import { fetchLiveEgyptJobs, fetchLiveRemoteJobs, IFetchedVacancy } from './liveJobFetcher';
+import {
+  fetchLiveEgyptJobs,
+  fetchLiveRemoteJobs,
+  fetchMinistryOfLaborJobs,
+  IFetchedVacancy,
+} from './liveJobFetcher';
 
 export interface ISyncResult {
   timestamp: string;
@@ -453,13 +458,15 @@ export async function runJobSyncPipeline(
 
   console.log(`[JobSyncEngine] 🚀 Starting live job sync pipeline for slot: ${slot}`);
 
-  // Gather live daily vacancies from Egypt & Global Remote APIs + curated Suez fallback
-  const [liveEgypt, liveRemote] = await Promise.all([
+  // Gather live daily vacancies from Ministry of Labor Egypt, Egypt Corporations & Global Remote APIs + Suez fallback
+  const [ministryJobs, liveEgypt, liveRemote] = await Promise.all([
+    fetchMinistryOfLaborJobs(3),
     fetchLiveEgyptJobs(10),
     fetchLiveRemoteJobs(3),
   ]);
 
   const combinedFeed: IFetchedVacancy[] = [
+    ...ministryJobs,
     ...liveEgypt,
     ...liveRemote,
     ...(SUEZ_VACANCY_FEED as IFetchedVacancy[]),
@@ -498,7 +505,9 @@ export async function runJobSyncPipeline(
       }
 
       // 3. Generate unique job code & appropriate logo
-      const prefix = item.category.includes('مدارس')
+      const prefix = item.company.includes('وزارة العمل')
+        ? 'MOL'
+        : item.category.includes('مدارس')
         ? 'EDU'
         : item.category.includes('بنوك') || item.category.includes('برمجة')
         ? 'CORP'
@@ -510,7 +519,9 @@ export async function runJobSyncPipeline(
       const code = `${prefix}-${Math.floor(1000 + Math.random() * 9000)}`;
       const slug = `${baseSlug || 'job'}-${Date.now().toString().slice(-4)}`;
 
-      const companyLogo = item.category.includes('مدارس')
+      const companyLogo = item.company.includes('وزارة العمل')
+        ? '🇪🇬'
+        : item.category.includes('مدارس')
         ? '🎓'
         : item.category.includes('بنوك')
         ? '🏦'
