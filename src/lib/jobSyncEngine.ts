@@ -6,9 +6,12 @@ import { broadcastJobToWhatsAppGroup } from './whatsappSender';
 import {
   fetchLiveEgyptJobs,
   fetchLiveRemoteJobs,
+  fetchLiveAbroadJobs,
   fetchMinistryOfLaborJobs,
+  fetchMinistryOfLaborAbroadJobs,
   IFetchedVacancy,
 } from './liveJobFetcher';
+import { ABROAD_CITIES, getCountryFlag } from './jobHelpers';
 
 export interface ISyncResult {
   timestamp: string;
@@ -446,29 +449,50 @@ export async function runJobSyncPipeline(
 ): Promise<ISyncResult> {
   await dbConnect();
 
-  // Auto-archive stale jobs older than 30 days before adding fresh listings
+  // Auto-archive stale jobs older than 30 days and legacy jobs lacking any apply contact/link
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const archived = await Job.updateMany(
-    { status: 'active', createdAt: { $lt: thirtyDaysAgo } },
+    {
+      status: 'active',
+      $or: [
+        { createdAt: { $lt: thirtyDaysAgo } },
+        {
+          source: 'auto_scraper',
+          applicationLink: { $in: ['', null] },
+          emailContact: { $in: ['', null] },
+          whatsappContact: { $in: ['', null] },
+        },
+      ],
+    },
     { $set: { status: 'closed' } }
   );
   if (archived.modifiedCount > 0) {
-    console.log(`[JobSyncEngine] 🧹 Auto-archived ${archived.modifiedCount} expired jobs (>30 days old).`);
+    console.log(`[JobSyncEngine] 🧹 Auto-archived ${archived.modifiedCount} expired or linkless jobs.`);
   }
+
+  // Ensure existing Ministry of Labor Cyprus bulletins are tagged with city='قبرص' for /abroad filtering
+  await Job.updateMany(
+    { status: 'active', title: { $regex: 'قبرص', $options: 'i' }, city: { $ne: 'قبرص' } },
+    { $set: { city: 'قبرص', district: 'فرص سفر رسمية - وزارة العمل المصرية' } }
+  );
 
   console.log(`[JobSyncEngine] 🚀 Starting live job sync pipeline for slot: ${slot}`);
 
-  // Gather live daily vacancies from Ministry of Labor Egypt, Egypt Corporations & Global Remote APIs + Suez fallback
-  const [ministryJobs, liveEgypt, liveRemote] = await Promise.all([
+  // Gather live daily vacancies from Ministry of Labor Egypt (Domestic & Abroad), Wuzzuf (Egypt & GCC), and Global Remote/Europe APIs
+  const [ministryJobs, ministryAbroad, liveEgypt, liveRemote, liveAbroad] = await Promise.all([
     fetchMinistryOfLaborJobs(3),
-    fetchLiveEgyptJobs(10),
-    fetchLiveRemoteJobs(3),
+    fetchMinistryOfLaborAbroadJobs(5),
+    fetchLiveEgyptJobs(35),
+    fetchLiveRemoteJobs(4),
+    fetchLiveAbroadJobs(8),
   ]);
 
   const combinedFeed: IFetchedVacancy[] = [
+    ...ministryAbroad,
     ...ministryJobs,
     ...liveEgypt,
     ...liveRemote,
+    ...liveAbroad,
     ...(SUEZ_VACANCY_FEED as IFetchedVacancy[]),
   ];
 
@@ -505,8 +529,13 @@ export async function runJobSyncPipeline(
       }
 
       // 3. Generate unique job code & appropriate logo
+      const isAbroadCountry =
+        (ABROAD_CITIES as readonly string[]).includes(item.city) && item.city !== 'عن بُعد / Remote';
+
       const prefix = item.company.includes('وزارة العمل')
         ? 'MOL'
+        : isAbroadCountry
+        ? 'TRV'
         : item.category.includes('مدارس')
         ? 'EDU'
         : item.category.includes('بنوك') || item.category.includes('برمجة')
@@ -520,7 +549,11 @@ export async function runJobSyncPipeline(
       const slug = `${baseSlug || 'job'}-${Date.now().toString().slice(-4)}`;
 
       const companyLogo = item.company.includes('وزارة العمل')
-        ? '🇪🇬'
+        ? isAbroadCountry
+          ? getCountryFlag(item.city)
+          : '🇪🇬'
+        : isAbroadCountry
+        ? getCountryFlag(item.city)
         : item.category.includes('مدارس')
         ? '🎓'
         : item.category.includes('بنوك')

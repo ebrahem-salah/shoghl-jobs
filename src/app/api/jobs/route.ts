@@ -5,7 +5,7 @@ import { INITIAL_JOBS } from '@/lib/seedJobs';
 import { broadcastJobToWhatsAppGroup } from '@/lib/whatsappSender';
 import { broadcastJobToFacebook } from '@/lib/facebookSender';
 import { broadcastJobToTelegram } from '@/lib/telegramSender';
-import { normalizeWhatsAppNumber } from '@/lib/jobHelpers';
+import { normalizeWhatsAppNumber, ABROAD_CITIES } from '@/lib/jobHelpers';
 
 export async function GET(req: NextRequest) {
   try {
@@ -33,16 +33,42 @@ export async function GET(req: NextRequest) {
     const companySlug = searchParams.get('companySlug');
     const minSalary = searchParams.get('minSalary');
     const featured = searchParams.get('featured');
+    const abroad = searchParams.get('abroad');
 
     const filter: any = { status: 'active' };
+    const andClauses: any[] = [];
+
+    if (abroad === 'true') {
+      andClauses.push({
+        $or: [
+          { city: { $in: [...ABROAD_CITIES] } },
+          { type: 'عن بُعد / Remote' },
+          { district: { $regex: 'فرص سفر|توظيف دولي', $options: 'i' } },
+          { title: { $regex: 'قبرص|السعودية|الإمارات|قطر|الكويت|ألمانيا|اليونان|إيطاليا|عن بُعد عالمي', $options: 'i' } },
+        ],
+      });
+      andClauses.push({
+        $or: [
+          { applicationLink: { $nin: ['', null] } },
+          { emailContact: { $nin: ['', null] } },
+          { whatsappContact: { $nin: ['', null] } },
+        ],
+      });
+    }
 
     if (keyword) {
-      filter.$or = [
-        { title: { $regex: keyword, $options: 'i' } },
-        { company: { $regex: keyword, $options: 'i' } },
-        { description: { $regex: keyword, $options: 'i' } },
-        { district: { $regex: keyword, $options: 'i' } },
-      ];
+      andClauses.push({
+        $or: [
+          { title: { $regex: keyword, $options: 'i' } },
+          { company: { $regex: keyword, $options: 'i' } },
+          { description: { $regex: keyword, $options: 'i' } },
+          { district: { $regex: keyword, $options: 'i' } },
+        ],
+      });
+    }
+
+    if (andClauses.length > 0) {
+      filter.$and = andClauses;
     }
 
     if (companySlug) {

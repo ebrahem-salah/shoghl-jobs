@@ -5,7 +5,7 @@
 
 import { dbConnect } from './dbConnect';
 import Job from '@/models/Job';
-import { ABROAD_JOBS } from './seedAbroadJobs';
+import { ABROAD_CITIES, getAbroadDestination } from './jobHelpers';
 
 export interface IDigestResult {
   success: boolean;
@@ -62,10 +62,13 @@ export function formatDailyDigestFacebook(
   if (abroadJobs.length > 0) {
     text += `✈️ فرص السفر والعمل بالخارج للمصريين:\n`;
     abroadJobs.forEach((j) => {
-      text += `• [${j.flag} ${j.country}] ${j.title} - ${j.company}\n`;
-      text += `💰 الراتب: ${j.salaryText}\n`;
+      const dest = getAbroadDestination(j);
+      text += `• [${dest.flag} ${dest.destination}] ${j.title} - ${j.company}\n`;
+      if (!j.hideSalary && j.salaryMin) {
+        text += `💰 الراتب: ${j.salaryMin}${j.salaryMax ? ` - ${j.salaryMax}` : ''} ${j.currency || ''}\n`;
+      }
     });
-    text += `🔗 تفاصيل عقود السفر والتأشيرات: ${appUrl}/abroad\n\n`;
+    text += `🔗 تفاصيل الفرص المباشرة بالخارج: ${appUrl}/abroad\n\n`;
   }
 
   text += `━━━━━━━━━━━━━━━━━━━━━\n`;
@@ -121,11 +124,12 @@ export function formatDailyDigestTelegram(
   }
 
   if (abroadJobs.length > 0) {
-    text += `✈️ <b>وظائف معتمدة بالخارج للمصريين:</b>\n`;
+    text += `✈️ <b>وظائف بالخارج وعن بُعد دولية للمصريين:</b>\n`;
     abroadJobs.forEach((j) => {
-      text += `▫️ ${j.flag} <b>${j.title}</b> - ${j.country}\n`;
+      const dest = getAbroadDestination(j);
+      text += `▫️ ${dest.flag} <b>${j.title}</b> - ${dest.destination}\n`;
     });
-    text += `🔗 <a href="${appUrl}/abroad">تصفح كافة شواغر السفر وعقود العمل</a>\n\n`;
+    text += `🔗 <a href="${appUrl}/abroad">تصفح كافة وظائف الخارج والعمل الدولي</a>\n\n`;
   }
 
   text += `━━━━━━━━━━━━━━━━━━━━━\n`;
@@ -144,14 +148,14 @@ export async function broadcastDailyDigest(
 ): Promise<IDigestResult> {
   await dbConnect();
 
-  // 1. Fetch top jobs by category
-  const [suezJobs, corpJobs, schoolJobs] = await Promise.all([
+  // 1. Fetch top jobs by category (including real live abroad jobs)
+  const [suezJobs, corpJobs, schoolJobs, abroadSample] = await Promise.all([
     Job.find({ city: 'السويس', status: 'active' })
       .sort({ createdAt: -1 })
       .limit(2)
       .lean(),
     Job.find({
-      category: { $in: ['بنوك ومصارف', 'تكنولوجيا وبرمجيات', 'شركات كبرى ولينكد إن'] },
+      category: { $in: ['بنوك ومصارف', 'تكنولوجيا وبرمجيات', 'شركات كبرى ولينكد إن', 'بنوك وقطاع مصرفي واستثمار', 'برمجة وتكنولوجيا المعلومات'] },
       status: 'active',
     })
       .sort({ createdAt: -1 })
@@ -161,9 +165,15 @@ export async function broadcastDailyDigest(
       .sort({ createdAt: -1 })
       .limit(2)
       .lean(),
+    Job.find({
+      status: 'active',
+      $or: [{ city: { $in: [...ABROAD_CITIES] } }, { type: 'عن بُعد / Remote' }],
+    })
+      .sort({ createdAt: -1 })
+      .limit(3)
+      .lean(),
   ]);
 
-  const abroadSample = ABROAD_JOBS.slice(0, 3);
   const totalJobsFeatured =
     suezJobs.length + corpJobs.length + schoolJobs.length + abroadSample.length;
 

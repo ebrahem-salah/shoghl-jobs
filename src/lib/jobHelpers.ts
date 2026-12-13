@@ -236,3 +236,61 @@ export function buildJobHashtags(job: {
 
   return Array.from(tags).join(' ');
 }
+
+export const ABROAD_CITIES = [
+  'السعودية',
+  'الإمارات',
+  'قطر',
+  'الكويت',
+  'سلطنة عمان',
+  'البحرين',
+  'الأردن',
+  'ليبيا',
+  'قبرص',
+  'اليونان',
+  'ألمانيا',
+  'إيطاليا',
+  'أوروبا',
+  'الصين',
+  'عن بُعد / Remote',
+] as const;
+
+export const COUNTRY_FLAGS: Record<string, string> = {
+  السعودية: '🇸🇦',
+  الإمارات: '🇦🇪',
+  قطر: '🇶🇦',
+  الكويت: '🇰🇼',
+  'سلطنة عمان': '🇴🇲',
+  البحرين: '🇧🇭',
+  الأردن: '🇯🇴',
+  ليبيا: '🇱🇾',
+  قبرص: '🇨🇾',
+  اليونان: '🇬🇷',
+  ألمانيا: '🇩🇪',
+  إيطاليا: '🇮🇹',
+  أوروبا: '🇪🇺',
+  الصين: '🇨🇳',
+  'عن بُعد / Remote': '🌍',
+};
+
+export function getCountryFlag(destination?: string): string {
+  if (!destination) return '✈️';
+  return COUNTRY_FLAGS[destination] || '✈️';
+}
+
+export function getAbroadDestination(job: {
+  city?: string;
+  type?: string;
+  title?: string;
+}): { destination: string; flag: string } {
+  const combined = `${job.city || ''} ${job.title || ''}`;
+  for (const country of ABROAD_CITIES) {
+    if (country !== 'عن بُعد / Remote' && (job.city === country || combined.includes(country))) {
+      return { destination: country, flag: getCountryFlag(country) };
+    }
+  }
+  if (job.city === 'عن بُعد / Remote' || job.type === 'عن بُعد / Remote') {
+    return { destination: 'عن بُعد / Remote', flag: '🌍' };
+  }
+  return { destination: job.city || 'بالخارج', flag: '✈️' };
+}

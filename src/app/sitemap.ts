@@ -2,7 +2,6 @@ import type { MetadataRoute } from 'next';
 import { dbConnect } from '@/lib/dbConnect';
 import Job from '@/models/Job';
 import Company from '@/models/Company';
-import { ABROAD_JOBS } from '@/lib/seedAbroadJobs';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://jobs.ebnywep.com';
