@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, Briefcase, Building2, MapPin, DollarSign, MessageSquare, CheckCircle, AlertCircle } from 'lucide-react';
+import { X, Briefcase, Building2, MapPin, DollarSign, MessageSquare, Mail, CheckCircle, AlertCircle } from 'lucide-react';
 
 interface PostJobModalProps {
   isOpen: boolean;
@@ -25,6 +25,7 @@ export default function PostJobModal({ isOpen, onClose, onJobAdded }: PostJobMod
     salaryMin: '',
     salaryMax: '',
     whatsappContact: '',
+    emailContact: '',
     description: '',
     urgent: false,
   });
@@ -33,6 +34,10 @@ export default function PostJobModal({ isOpen, onClose, onJobAdded }: PostJobMod
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.whatsappContact.trim() && !formData.emailContact.trim()) {
+      setError('يرجى كتابة رقم واتساب الشركة أو بريد إلكتروني للتقديم.');
+      return;
+    }
     setLoading(true);
     setError('');
 
@@ -187,13 +192,23 @@ export default function PostJobModal({ isOpen, onClose, onJobAdded }: PostJobMod
               </div>
 
               <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">رقم واتساب لاستقبال السير الذاتية *</label>
+                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">واتساب الشركة لاستقبال السير الذاتية</label>
                 <input
                   type="text"
-                  required
-                  placeholder="مثال: 01096986091"
+                  placeholder="مثال: 010xxxxxxxx"
                   value={formData.whatsappContact}
                   onChange={(e) => setFormData({ ...formData, whatsappContact: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 dark:border-[#2C3831] bg-white dark:bg-[#131916] text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3A604D]/50"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">أو إيميل الشركة (HR Email)</label>
+                <input
+                  type="email"
+                  placeholder="مثال: hr@company.com"
+                  value={formData.emailContact}
+                  onChange={(e) => setFormData({ ...formData, emailContact: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 dark:border-[#2C3831] bg-white dark:bg-[#131916] text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3A604D]/50"
                 />
               </div>

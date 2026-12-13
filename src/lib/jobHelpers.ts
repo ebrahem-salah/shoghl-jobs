@@ -33,6 +33,20 @@ export interface IJob {
   createdAt?: string;
 }
 
+// Normalize phone numbers (especially Egyptian mobile numbers) for wa.me links
+export function normalizeWhatsAppNumber(phone?: string): string {
+  if (!phone) return '';
+  let clean = phone.replace(/[^0-9]/g, '');
+  if (!clean) return '';
+  if (clean.startsWith('00')) {
+    clean = clean.slice(2);
+  }
+  if (/^01[0125][0-9]{8}$/.test(clean)) {
+    clean = '2' + clean;
+  }
+  return clean;
+}
+
 // Generate prefilled WhatsApp job application link
 export function getWhatsAppJobApplyLink(
   whatsappPhone: string,
@@ -43,7 +57,8 @@ export function getWhatsAppJobApplyLink(
     city: string;
   }
 ): string {
-  const cleanPhone = whatsappPhone.replace(/[^0-9]/g, '');
+  const cleanPhone = normalizeWhatsAppNumber(whatsappPhone);
+  if (!cleanPhone) return '#';
   const text = encodeURIComponent(
     `*طلب تقديم على وظيفة* 💼\n` +
     `*كود الوظيفة:* #${job.code}\n` +

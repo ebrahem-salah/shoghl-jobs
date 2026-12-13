@@ -4,6 +4,7 @@ import Job from '@/models/Job';
 import { broadcastJobToWhatsAppGroup } from '@/lib/whatsappSender';
 import { broadcastJobToFacebook } from '@/lib/facebookSender';
 import { broadcastJobToTelegram } from '@/lib/telegramSender';
+import { normalizeWhatsAppNumber } from '@/lib/jobHelpers';
 
 // Helper to intelligently parse raw job announcement text into structured fields
 function parseJobAnnouncement(text: string, senderPhone?: string) {
@@ -14,12 +15,12 @@ function parseJobAnnouncement(text: string, senderPhone?: string) {
   let salaryMax = 0;
   let type = 'دوام كامل';
   let category = 'وظائف عامة وخدمات';
-  let whatsappContact = senderPhone || '201096986091';
+  let whatsappContact = normalizeWhatsAppNumber(senderPhone);
 
   // 1. Extract phone number and email
   const phoneMatch = text.match(/(01[0125][0-9]{8})/);
   if (phoneMatch) {
-    whatsappContact = '20' + phoneMatch[1].slice(1);
+    whatsappContact = normalizeWhatsAppNumber(phoneMatch[1]);
   }
 
   let emailContact = '';
@@ -121,6 +122,17 @@ export async function POST(req: NextRequest) {
     }
 
     const parsed = parseJobAnnouncement(rawText, sender);
+
+    if (!parsed.whatsappContact && !parsed.emailContact) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'يرجى إرفاق رقم واتساب الشركة أو بريد إلكتروني للتقديم داخل نص الإعلان.',
+        },
+        { status: 400 }
+      );
+    }
+
     const code = `BOT-${Math.floor(1000 + Math.random() * 9000)}`;
     const baseSlug = (parsed.title + '-' + parsed.city)
       .toLowerCase()
@@ -175,7 +187,7 @@ export async function POST(req: NextRequest) {
       `🏷️ *التصنيف:* ${parsed.category}\n` +
       (parsed.salaryMin > 0 ? `💰 *الراتب:* ${parsed.salaryMin.toLocaleString('ar-EG')} ج.م\n` : '') +
       `\n🔗 *رابط إعلانك المباشر للمشاركة:* \n${jobUrl}\n\n` +
-      `سيتواصل معك المتقدمون عبر الواتساب مباشرة. بالتوفيق! ✨`;
+      `سيتواصل معك المتقدمون عبر ${parsed.whatsappContact ? 'الواتساب' : 'البريد الإلكتروني'} مباشرة. بالتوفيق! ✨`;
 
     return NextResponse.json({
       success: true,

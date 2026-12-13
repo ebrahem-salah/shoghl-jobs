@@ -5,6 +5,7 @@ import { INITIAL_JOBS } from '@/lib/seedJobs';
 import { broadcastJobToWhatsAppGroup } from '@/lib/whatsappSender';
 import { broadcastJobToFacebook } from '@/lib/facebookSender';
 import { broadcastJobToTelegram } from '@/lib/telegramSender';
+import { normalizeWhatsAppNumber } from '@/lib/jobHelpers';
 
 export async function GET(req: NextRequest) {
   try {
@@ -92,9 +93,12 @@ export async function POST(req: NextRequest) {
     await dbConnect();
     const body = await req.json();
 
-    if (!body.title || !body.company || !body.category || !body.city || !body.whatsappContact) {
+    const whatsappContact = normalizeWhatsAppNumber(body.whatsappContact);
+    const emailContact = (body.emailContact || '').trim();
+
+    if (!body.title || !body.company || !body.category || !body.city || (!whatsappContact && !emailContact)) {
       return NextResponse.json(
-        { success: false, message: 'يرجى استكمال الحقول الأساسية المطلوبة' },
+        { success: false, message: 'يرجى استكمال الحقول الأساسية وإضافة رقم واتساب أو إيميل الشركة للتقديم' },
         { status: 400 }
       );
     }
@@ -125,8 +129,8 @@ export async function POST(req: NextRequest) {
       description: body.description || 'لم يتم إضافة وصف مفصل',
       requirements: Array.isArray(body.requirements) ? body.requirements : [],
       benefits: Array.isArray(body.benefits) ? body.benefits : [],
-      whatsappContact: body.whatsappContact,
-      emailContact: body.emailContact || '',
+      whatsappContact,
+      emailContact,
       source: body.source || 'web',
       status: 'active',
       featured: false,

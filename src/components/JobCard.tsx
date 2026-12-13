@@ -158,24 +158,29 @@ export default function JobCard({ job }: JobCardProps) {
 
       {/* Action Buttons */}
       <div className="space-y-2 pt-3 border-t border-stone-100 dark:border-[#2C3831]">
-        {hasWhatsApp ? (
-          <a
-            href={whatsAppLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full py-3 rounded-2xl bg-[#2E7D59] hover:bg-[#378F67] active:scale-98 text-white font-black text-xs shadow-sm transition-all flex items-center justify-center gap-2"
-          >
-            <MessageSquare className="w-4 h-4" />
-            <span>تقديم عبر واتساب جهة العمل</span>
-          </a>
-        ) : hasEmail ? (
-          <a
-            href={emailLink}
-            className="w-full py-3 rounded-2xl bg-[#3A604D] hover:bg-[#47735D] active:scale-98 text-white font-black text-xs shadow-sm transition-all flex items-center justify-center gap-2"
-          >
-            <Mail className="w-4 h-4" />
-            <span>إرسال الـ CV للشركة (إيميل HR)</span>
-          </a>
+        {(hasWhatsApp || hasEmail) ? (
+          <div className={`grid gap-2 ${hasWhatsApp && hasEmail ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            {hasWhatsApp && (
+              <a
+                href={whatsAppLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-3 px-2 rounded-2xl bg-[#2E7D59] hover:bg-[#378F67] active:scale-98 text-white font-black text-xs shadow-sm transition-all flex items-center justify-center gap-1.5 text-center"
+              >
+                <MessageSquare className="w-4 h-4 shrink-0" />
+                <span>{hasEmail ? 'واتساب الشركة' : 'تقديم عبر واتساب جهة العمل'}</span>
+              </a>
+            )}
+            {hasEmail && (
+              <a
+                href={emailLink}
+                className="w-full py-3 px-2 rounded-2xl bg-[#3A604D] hover:bg-[#47735D] active:scale-98 text-white font-black text-xs shadow-sm transition-all flex items-center justify-center gap-1.5 text-center"
+              >
+                <Mail className="w-4 h-4 shrink-0" />
+                <span>{hasWhatsApp ? 'إرسال CV بالإيميل' : 'إرسال الـ CV للشركة (إيميل HR)'}</span>
+              </a>
+            )}
+          </div>
         ) : hasAppLink ? (
           <a
             href={job.applicationLink}

@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import JobCard from '@/components/JobCard';
 import ThemeToggle from '@/components/ThemeToggle';
-import { IJob } from '@/lib/jobHelpers';
+import { IJob, normalizeWhatsAppNumber } from '@/lib/jobHelpers';
 
 interface ICompanyData {
   _id: string;
@@ -121,8 +121,10 @@ export default function CompanyDetailPage() {
     );
   }
 
-  const cleanWhatsapp = company.whatsapp.replace(/[^0-9]/g, '');
-  const hrWhatsappLink = `https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent(`مرحباً قسم الموارد البشرية والتوظيف في ${company.name}، أود الاستفسار والتقديم على الوظائف الشاغرة لديكم.`)}`;
+  const cleanWhatsapp = normalizeWhatsAppNumber(company.whatsapp);
+  const hrWhatsappLink = cleanWhatsapp
+    ? `https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent(`مرحباً قسم الموارد البشرية والتوظيف في ${company.name}، أود الاستفسار والتقديم على الوظائف الشاغرة لديكم.`)}`
+    : '#';
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] dark:bg-[#131916] text-[#222B26] dark:text-[#E4EBE7] font-sans selection:bg-[#3A604D] selection:text-white">

@@ -14,6 +14,7 @@ import {
   Sparkles,
   ArrowRight,
   Mail,
+  MessageSquare,
   ExternalLink,
   Search,
   Filter,
@@ -26,6 +27,7 @@ import {
 } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
 import { ABROAD_JOBS, IAbroadJob } from '@/lib/seedAbroadJobs';
+import { getWhatsAppJobApplyLink } from '@/lib/jobHelpers';
 
 const COUNTRIES = [
   { id: 'all', label: 'جميع الدول', flag: '🌍' },
@@ -339,6 +341,23 @@ export default function AbroadJobsPage() {
                     تفاصيل العقد
                   </button>
 
+                  {job.whatsappContact && (
+                    <a
+                      href={getWhatsAppJobApplyLink(job.whatsappContact, {
+                        code: job.code,
+                        title: job.title,
+                        company: job.company,
+                        city: `${job.country}${job.city ? ` - ${job.city}` : ''}`,
+                      })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="py-2.5 px-4 rounded-2xl bg-[#2E7D59] hover:bg-[#378F67] active:scale-95 text-white text-xs font-black shadow-md shadow-[#2E7D59]/20 transition-all flex items-center gap-1.5"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      <span>واتساب</span>
+                    </a>
+                  )}
+
                   {job.emailContact && (
                     <a
                       href={`mailto:${job.emailContact}?subject=${encodeURIComponent(
@@ -353,7 +372,7 @@ export default function AbroadJobsPage() {
                     </a>
                   )}
 
-                  {job.applicationLink && !job.emailContact && (
+                  {job.applicationLink && !job.emailContact && !job.whatsappContact && (
                     <a
                       href={job.applicationLink}
                       target="_blank"
@@ -444,6 +463,23 @@ export default function AbroadJobsPage() {
               >
                 إغلاق
               </button>
+
+              {selectedJob.whatsappContact && (
+                <a
+                  href={getWhatsAppJobApplyLink(selectedJob.whatsappContact, {
+                    code: selectedJob.code,
+                    title: selectedJob.title,
+                    company: selectedJob.company,
+                    city: `${selectedJob.country}${selectedJob.city ? ` - ${selectedJob.city}` : ''}`,
+                  })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-6 py-2.5 rounded-2xl bg-[#2E7D59] hover:bg-[#378F67] text-white text-xs font-black shadow-md shadow-[#2E7D59]/20 flex items-center gap-2"
+                >
+                  <MessageSquare className="w-4 h-4" />
+                  <span>تقديم عبر واتساب الشركة</span>
+                </a>
+              )}
 
               {selectedJob.emailContact && (
                 <a
