@@ -7,8 +7,6 @@ import {
   fetchLiveEgyptJobs,
   fetchLiveRemoteJobs,
   fetchLiveAbroadJobs,
-  fetchMinistryOfLaborJobs,
-  fetchMinistryOfLaborAbroadJobs,
   IFetchedVacancy,
 } from './liveJobFetcher';
 import { ABROAD_CITIES, getCountryFlag } from './jobHelpers';
@@ -478,18 +476,14 @@ export async function runJobSyncPipeline(
 
   console.log(`[JobSyncEngine] 🚀 Starting live job sync pipeline for slot: ${slot}`);
 
-  // Gather live daily vacancies from Ministry of Labor Egypt (Domestic & Abroad), Wuzzuf (Egypt & GCC), and Global Remote/Europe APIs
-  const [ministryJobs, ministryAbroad, liveEgypt, liveRemote, liveAbroad] = await Promise.all([
-    fetchMinistryOfLaborJobs(3),
-    fetchMinistryOfLaborAbroadJobs(5),
+  // Gather live daily vacancies from primary job boards only (Wuzzuf Egypt & GCC, Remotive, Jobicy, Arbeitnow) — no news sites
+  const [liveEgypt, liveRemote, liveAbroad] = await Promise.all([
     fetchLiveEgyptJobs(35),
     fetchLiveRemoteJobs(4),
     fetchLiveAbroadJobs(8),
   ]);
 
   const combinedFeed: IFetchedVacancy[] = [
-    ...ministryAbroad,
-    ...ministryJobs,
     ...liveEgypt,
     ...liveRemote,
     ...liveAbroad,
