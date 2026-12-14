@@ -9,6 +9,7 @@ import {
   fetchLiveAbroadJobs,
   IFetchedVacancy,
 } from './liveJobFetcher';
+import { fetchLinkedInAlertJobs } from './linkedinEmailFetcher';
 import { ABROAD_CITIES, getCountryFlag } from './jobHelpers';
 
 export interface ISyncResult {
@@ -476,14 +477,16 @@ export async function runJobSyncPipeline(
 
   console.log(`[JobSyncEngine] 🚀 Starting live job sync pipeline for slot: ${slot}`);
 
-  // Gather live daily vacancies from primary job boards only (Wuzzuf Egypt & GCC, Remotive, Jobicy, Arbeitnow) — no news sites
-  const [liveEgypt, liveRemote, liveAbroad] = await Promise.all([
+  // Gather live daily vacancies from primary job boards & LinkedIn Gmail Alerts (Wuzzuf, Remotive, Jobicy, Arbeitnow, LinkedIn)
+  const [linkedInAlerts, liveEgypt, liveRemote, liveAbroad] = await Promise.all([
+    fetchLinkedInAlertJobs(10),
     fetchLiveEgyptJobs(35),
     fetchLiveRemoteJobs(4),
     fetchLiveAbroadJobs(8),
   ]);
 
   const combinedFeed: IFetchedVacancy[] = [
+    ...linkedInAlerts,
     ...liveEgypt,
     ...liveRemote,
     ...liveAbroad,

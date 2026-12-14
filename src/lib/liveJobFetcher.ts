@@ -88,7 +88,7 @@ const CITY_MAP: Record<string, string> = {
   Matrouh: 'مطروح',
 };
 
-function mapCategory(titleAndRoles: string): string {
+export function mapCategory(titleAndRoles: string): string {
   const s = titleAndRoles.toLowerCase();
   if (/(teach|school|education|tutor|instruct|مدرس|معلم|تربية)/.test(s)) return 'مدارس وتعليم وتدريس';
   if (/(software|developer|react|node|python|data|it |tech|devops|qa|مبرمج|برمجة|تكنولوجيا)/.test(s))
