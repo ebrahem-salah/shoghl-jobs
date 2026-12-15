@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 import { dbConnect } from '@/lib/dbConnect';
 import User from '@/models/User';
 
@@ -9,6 +10,17 @@ export async function POST(req: Request) {
 
     if (!email || !otp) {
       return NextResponse.json({ success: false, message: 'البريد الإلكتروني ورمز التحقق مطلوبان.' }, { status: 400 });
+    }
+
+
+    if (typeof email !== 'string' || typeof otp !== 'string') {
+      return NextResponse.json({ success: false, message: 'بيانات غير صالحة.' }, { status: 400 });
+    }
+    // Limit OTP guessing per email (5 tries / 10 min) and per IP (20 / 10 min)
+    const byEmail = await checkRateLimit(`otp_try_${email.toLowerCase()}`, { intervalMs: 10 * 60 * 1000, maxRequests: 5 });
+    const byIp = await checkRateLimit(`otp_try_ip_${getClientIp(req)}`, { intervalMs: 10 * 60 * 1000, maxRequests: 20 });
+    if (!byEmail.allowed || !byIp.allowed) {
+      return NextResponse.json({ success: false, message: 'محاولات كثيرة. حاول بعد قليل.' }, { status: 429 });
     }
 
     await dbConnect();

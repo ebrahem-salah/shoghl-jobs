@@ -9,7 +9,7 @@ export async function POST(req: Request) {
   try {
     // 1. Rate Limiting Protection (5 attempts per minute per IP)
     const clientIp = getClientIp(req);
-    const rateCheck = checkRateLimit(`login_${clientIp}`, {
+    const rateCheck = await checkRateLimit(`login_${clientIp}`, {
       intervalMs: 60 * 1000,
       maxRequests: 5,
     });

@@ -6,6 +6,9 @@ import { broadcastJobToWhatsAppGroup } from '@/lib/whatsappSender';
 import { broadcastJobToFacebook } from '@/lib/facebookSender';
 import { broadcastJobToTelegram } from '@/lib/telegramSender';
 import { normalizeWhatsAppNumber, ABROAD_CITIES } from '@/lib/jobHelpers';
+import { getSessionUser } from '@/lib/auth';
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
+import { randomInt } from 'crypto';
 
 export async function GET(req: NextRequest) {
   try {
@@ -116,6 +119,12 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const rl = await checkRateLimit(`jobs_post_${getClientIp(req)}`, { intervalMs: 15 * 60_000, maxRequests: 8 });
+    if (!rl.allowed) {
+      return NextResponse.json({ success: false, message: 'تم تجاوز الحد المسموح، حاول لاحقاً.' }, { status: 429 });
+    }
+    const session = await getSessionUser();
+    const isAdmin = session?.role === 'admin';
     await dbConnect();
     const body = await req.json();
 
@@ -129,7 +138,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const code = `JOB-${Math.floor(1000 + Math.random() * 9000)}`;
+    const code = `JOB-${randomInt(100000, 999999)}`;
     const baseSlug = (body.title + '-' + body.city)
       .toLowerCase()
       .replace(/[^a-z0-9\u0600-\u06FF]+/g, '-')
@@ -141,7 +150,7 @@ export async function POST(req: NextRequest) {
       title: body.title,
       slug,
       company: body.company,
-      companySlug: body.companySlug || '',
+      companySlug: isAdmin ? (body.companySlug || '') : '',
       companyLogo: body.companyLogo || '🏢',
       category: body.category,
       city: body.city,
@@ -157,26 +166,22 @@ export async function POST(req: NextRequest) {
       benefits: Array.isArray(body.benefits) ? body.benefits : [],
       whatsappContact,
       emailContact,
-      source: body.source || 'web',
-      status: 'active',
+      source: 'web',
+      status: isAdmin ? 'active' : 'pending',
       featured: false,
       urgent: Boolean(body.urgent),
     });
 
-    // Automatically broadcast to WhatsApp Group, Facebook Page, and Telegram Channel
-    broadcastJobToWhatsAppGroup(newJob).catch((err) =>
-      console.error('[Auto WhatsApp Broadcast Failed]:', err)
-    );
-    broadcastJobToFacebook(newJob).catch((err) =>
-      console.error('[Auto Facebook Broadcast Failed]:', err)
-    );
-    broadcastJobToTelegram(newJob).catch((err) =>
-      console.error('[Auto Telegram Broadcast Failed]:', err)
-    );
+    // Broadcast only for admin-published jobs; everyone else goes through review.
+    if (isAdmin) {
+      broadcastJobToWhatsAppGroup(newJob).catch((err) => console.error('[Auto WhatsApp Broadcast Failed]:', err));
+      broadcastJobToFacebook(newJob).catch((err) => console.error('[Auto Facebook Broadcast Failed]:', err));
+      broadcastJobToTelegram(newJob).catch((err) => console.error('[Auto Telegram Broadcast Failed]:', err));
+    }
 
     return NextResponse.json({
       success: true,
-      message: 'تم إضافة الوظيفة بنجاح ونشرها!',
+      message: isAdmin ? 'تم إضافة الوظيفة بنجاح ونشرها!' : 'تم استلام الوظيفة وستظهر بعد المراجعة.',
       job: newJob,
     });
   } catch (error: any) {

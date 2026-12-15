@@ -34,4 +34,4 @@ jobs:
           echo "Calling https://jobs.ebnywep.com/api/cron/$ENDPOINT"
           curl --fail --silent --show-error --max-time 60 \
             "https://jobs.ebnywep.com/api/cron/${ENDPOINT}" \
-            -H "Authorization: Bearer shoghl-cron-secret-2026"
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"

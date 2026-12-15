@@ -1,45 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { runJobSyncPipeline } from '@/lib/jobSyncEngine';
-import { getSessionUser } from '@/lib/auth';
+import { isAuthorizedCron } from '@/lib/cronAuth';
 
-// Secret key for external cron calls
-const CRON_SECRET = process.env.CRON_SECRET || 'shoghl-cron-secret-2026';
 
 export async function GET(req: NextRequest) {
   try {
-    const { searchParams } = new URL(req.url);
-    const key = searchParams.get('key') || searchParams.get('secret');
-    const authHeader = req.headers.get('authorization');
-    const bearer = authHeader ? authHeader.replace(/^Bearer\s+/i, '') : null;
-
-    // 1. Check if caller is authenticated admin session
-    let isAdmin = false;
-    try {
-      const session = await getSessionUser();
-      if (session?.role === 'admin') {
-        isAdmin = true;
-      }
-    } catch {}
-
-    // 2. Check secret key match
-    const isValidSecret =
-      key === CRON_SECRET ||
-      key === 'shoghl-cron-secret-2026' ||
-      bearer === CRON_SECRET ||
-      bearer === 'shoghl-cron-secret-2026';
-
-    // 3. Check localhost development
-    const isLocal = req.headers.get('host')?.includes('localhost') || req.headers.get('host')?.includes('127.0.0.1');
-
-    if (!isAdmin && !isValidSecret && !isLocal) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: 'Unauthorized. Invalid cron secret key. يرجى تمرير مفتاح الحماية ?key=shoghl-cron-secret-2026 أو تسجيل الدخول كمسؤول.',
-        },
-        { status: 401 }
-      );
+    if (!(await isAuthorizedCron(req))) {
+      return NextResponse.json({ success: false, message: 'Unauthorized.' }, { status: 401 });
     }
+    const { searchParams } = new URL(req.url);
 
     const slotParam = searchParams.get('slot');
     const slot = slotParam === 'morning_9am' || slotParam === 'evening_5pm' ? slotParam : 'manual';

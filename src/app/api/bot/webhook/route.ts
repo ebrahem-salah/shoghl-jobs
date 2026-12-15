@@ -1,3 +1,4 @@
+import { randomInt } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import Job from '@/models/Job';
@@ -5,6 +6,8 @@ import { broadcastJobToWhatsAppGroup } from '@/lib/whatsappSender';
 import { broadcastJobToFacebook } from '@/lib/facebookSender';
 import { broadcastJobToTelegram } from '@/lib/telegramSender';
 import { normalizeWhatsAppNumber } from '@/lib/jobHelpers';
+import { isAuthorizedWebhook } from '@/lib/cronAuth';
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 
 // Helper to intelligently parse raw job announcement text into structured fields
 function parseJobAnnouncement(text: string, senderPhone?: string) {
@@ -105,6 +108,13 @@ function parseJobAnnouncement(text: string, senderPhone?: string) {
 
 export async function POST(req: NextRequest) {
   try {
+    if (!isAuthorizedWebhook(req)) {
+      return NextResponse.json({ success: false, message: 'Unauthorized.' }, { status: 401 });
+    }
+    const rl = await checkRateLimit(`bot_${getClientIp(req)}`, { intervalMs: 60_000, maxRequests: 30 });
+    if (!rl.allowed) {
+      return NextResponse.json({ success: false, message: 'Too many requests.' }, { status: 429 });
+    }
     await dbConnect();
     const body = await req.json();
 
@@ -133,7 +143,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const code = `BOT-${Math.floor(1000 + Math.random() * 9000)}`;
+    const code = `BOT-${randomInt(100000, 999999)}`;
     const baseSlug = (parsed.title + '-' + parsed.city)
       .toLowerCase()
       .replace(/[^a-z0-9\u0600-\u06FF]+/g, '-')

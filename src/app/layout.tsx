@@ -1,3 +1,4 @@
+import { safeJsonLd } from '@/lib/safeJsonLd';
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import PWAInstallPrompt from '@/components/PWAInstallPrompt';
@@ -139,11 +140,11 @@ export default function RootLayout({
         {/* Schema.org Structured Data */}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdWebsite) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLdWebsite) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdOrganization) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLdOrganization) }}
         />
       </head>
       <body className="bg-[#FAF8F5] text-[#222B26] dark:bg-[#131916] dark:text-[#E4EBE7] font-sans antialiased selection:bg-[#3A604D] selection:text-white pb-16 md:pb-0">

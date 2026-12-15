@@ -109,7 +109,7 @@ export default function AdminPage() {
     setCronLoading(true);
     setMessage(null);
     try {
-      const res = await fetch('/api/cron/sync-jobs?slot=manual&key=shoghl-cron-secret-2026');
+      const res = await fetch('/api/cron/sync-jobs?slot=manual');
       const data = await res.json();
       if (data.success) {
         setCronResult(data.result);
@@ -1189,7 +1189,7 @@ export default function AdminPage() {
                   رابط الاستدعاء الخارجي المباشر (Webhook API):
                 </span>
                 <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 p-2.5 rounded-xl font-mono text-[11px] text-slate-800 dark:text-slate-200 select-all overflow-x-auto">
-                  <span>GET /api/cron/sync-jobs?key=shoghl-cron-secret-2026</span>
+                  <span>GET /api/cron/sync-jobs  (Authorization: Bearer &lt;CRON_SECRET&gt;)</span>
                 </div>
               </div>
             </div>

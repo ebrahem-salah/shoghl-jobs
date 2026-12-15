@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   try {
     // 1. Rate Limiting Protection (3 OTP requests per 10 mins per IP)
     const clientIp = getClientIp(req);
-    const rateCheck = checkRateLimit(`otp_${clientIp}`, {
+    const rateCheck = await checkRateLimit(`otp_${clientIp}`, {
       intervalMs: 10 * 60 * 1000,
       maxRequests: 3,
     });
@@ -36,6 +36,10 @@ export async function POST(req: Request) {
     }
 
     const { email } = parseResult.data;
+    const emailRate = await checkRateLimit(`otp_email_${email}`, { intervalMs: 10 * 60 * 1000, maxRequests: 3 });
+    if (!emailRate.allowed) {
+      return NextResponse.json({ success: true, message: 'إذا كان البريد الإلكتروني مسجلاً لدينا، فستصلك رسالة تحتوي على رمز التحقق خلال لحظات.' });
+    }
 
     await dbConnect();
 
@@ -49,7 +53,7 @@ export async function POST(req: Request) {
     }
 
     // Generate 6-digit numeric OTP
-    const rawOtp = Math.floor(100000 + Math.random() * 900000).toString();
+    const rawOtp = crypto.randomInt(100000, 1000000).toString();
     const hashedOtp = crypto.createHash('sha256').update(rawOtp).digest('hex');
 
     // Save hashed OTP & 10 mins expiry to database
@@ -63,7 +67,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       success: true,
       message: 'تم إرسال رمز التحقق المكون من 6 أرقام إلى بريدك الإلكتروني بنجاح.',
-      testOtp: emailResult.testMode ? rawOtp : undefined,
+      testOtp: emailResult.testMode && process.env.NODE_ENV !== 'production' ? rawOtp : undefined,
     });
   } catch (error: any) {
     console.error('Forgot password error:', error);

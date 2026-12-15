@@ -7,7 +7,7 @@ export async function POST(req: NextRequest) {
   try {
     // 1. Rate Limit protection (max 8 job submissions per 15 mins per IP)
     const clientIp = getClientIp(req);
-    const rate = checkRateLimit(`employer_submit_${clientIp}`, {
+    const rate = await checkRateLimit(`employer_submit_${clientIp}`, {
       intervalMs: 15 * 60 * 1000,
       maxRequests: 8,
     });

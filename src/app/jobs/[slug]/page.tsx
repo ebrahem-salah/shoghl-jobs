@@ -1,5 +1,6 @@
 'use client';
 
+import { safeJsonLd } from '@/lib/safeJsonLd';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -178,7 +179,7 @@ export default function JobDetailsPage() {
       {/* Schema.org JobPosting for Google Jobs */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jobSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jobSchema) }}
       />
       
       {/* Top Bar */}
